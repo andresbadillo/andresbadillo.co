@@ -1,8 +1,8 @@
 """App FastAPI de la herramienta, montada en ``/api/agpe`` (mismo origen que la web, D-003).
 
-La app se crea sin leer el entorno: el contexto (ajustes, verificador del JWT, base) se arma en
-la primera petición que lo necesita. Así ``/salud`` responde aunque falte una variable, y las
-pruebas inyectan un contexto falso.
+La app se crea sin leer el entorno: el contexto (ajustes, verificador del JWT, base, XM) se
+arma en la primera petición que lo necesita. Así ``/salud`` responde aunque falte una variable,
+y las pruebas inyectan un contexto falso.
 
 Errores: siempre JSON ``{"error": {"codigo", "mensaje", "detalle"}}`` con mensajes en español.
 Nunca se devuelven trazas, claves ni datos de otros usuarios.
@@ -13,14 +13,14 @@ Nunca se devuelven trazas, claves ni datos de otros usuarios.
 import logging
 import os
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from functools import cache
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from agpe_api.ajustes import Ajustes, ErrorConfiguracion
 from agpe_api.autenticacion import (
@@ -31,25 +31,21 @@ from agpe_api.autenticacion import (
     resolver_jwks,
     token_de_cabecera,
 )
-from agpe_api.datos import BaseAgpe, Datos
-from agpe_core import MOTOR_VERSION
+from agpe_api.datos import BaseAgpe, Datos, Frontera, fila_liquidacion
+from agpe_api.errores import ErrorApi
+from agpe_api.liquidacion import ObtenerPrecios, calcular, leer_periodo, leer_tarifa
+from agpe_core import MOTOR_VERSION, desglose, generar_plantilla
 from agpe_xm.almacen import ErrorAlmacen
+from agpe_xm.cliente import ClienteXM
+from agpe_xm.servicio import obtener_precios
 
 log = logging.getLogger(__name__)
 
 PREFIJO = "/api/agpe"
+TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-class ErrorApi(Exception):
-    def __init__(self, estado: int, codigo: str, mensaje: str, detalle: list[str] | None = None):
-        super().__init__(mensaje)
-        self.estado = estado
-        self.codigo = codigo
-        self.mensaje = mensaje
-        self.detalle = detalle or []
-
-
-def _error(estado: int, codigo: str, mensaje: str, detalle: list[str] | None = None, **cab):
+def _error(estado: int, codigo: str, mensaje: str, detalle: list | None = None, **cab):
     return JSONResponse(
         status_code=estado,
         content={"error": {"codigo": codigo, "mensaje": mensaje, "detalle": detalle or []}},
@@ -57,21 +53,36 @@ def _error(estado: int, codigo: str, mensaje: str, detalle: list[str] | None = N
     )
 
 
+def _ahora() -> datetime:
+    return datetime.now(UTC)
+
+
 @dataclass
 class Contexto:
     ajustes: Ajustes
     verificador: VerificadorJWT
     datos: Datos
-    reloj: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
+    obtener_precios: ObtenerPrecios
+    reloj: Callable[[], datetime] = field(default=_ahora)
 
 
 def contexto_desde_entorno() -> Contexto:
     ajustes = Ajustes.desde_entorno(os.environ)
+    datos = BaseAgpe(ajustes.supabase_url, ajustes.clave_secreta)
+    cliente_xm = ClienteXM()
     return Contexto(
         ajustes=ajustes,
         verificador=VerificadorJWT(ajustes.emisor_jwt, resolver_jwks(ajustes.url_jwks)),
-        datos=BaseAgpe(ajustes.supabase_url, ajustes.clave_secreta),
+        datos=datos,
+        obtener_precios=lambda periodo, ahora: obtener_precios(
+            periodo, almacen=datos, cliente=cliente_xm, ahora=ahora
+        ),
     )
+
+
+def _base_caida(error: ErrorAlmacen, mensaje: str) -> ErrorApi:
+    log.error("Base no disponible: %s", error)
+    return ErrorApi(503, "base_no_disponible", mensaje)
 
 
 def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
@@ -137,6 +148,12 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
                 503, "auth_no_disponible", "No pudimos verificar tu sesión. Inténtalo de nuevo."
             ) from error
 
+    def frontera_de(ctx: Contexto, usuario: Usuario) -> Frontera | None:
+        try:
+            return ctx.datos.frontera_de(usuario.id)
+        except ErrorAlmacen as error:
+            raise _base_caida(error, "No pudimos leer tus datos. Inténtalo de nuevo.") from error
+
     # -- rutas -------------------------------------------------------------------------------
 
     @app.get(f"{PREFIJO}/salud")
@@ -150,17 +167,76 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
         ctx: Annotated[Contexto, Depends(contexto)],
     ) -> dict:
         """Quién es el usuario y si ya registró su frontera."""
-        try:
-            frontera = ctx.datos.frontera_de(usuario.id)
-        except ErrorAlmacen as error:
-            log.error("Base no disponible: %s", error)
-            raise ErrorApi(
-                503, "base_no_disponible", "No pudimos leer tus datos. Inténtalo de nuevo."
-            ) from error
+        frontera = frontera_de(ctx, usuario)
         return {
             "usuario_id": str(usuario.id),
             "correo": usuario.correo,
-            "frontera": None if frontera is None else frontera.__dict__,
+            "frontera": None if frontera is None else asdict(frontera),
+        }
+
+    @app.get(f"{PREFIJO}/plantilla")
+    def plantilla(
+        _usuario: Annotated[Usuario, Depends(usuario_actual)],
+        ctx: Annotated[Contexto, Depends(contexto)],
+        periodo: Annotated[str | None, Query()] = None,
+    ) -> Response:
+        """Excel del mes para pegar la energía horaria."""
+        mes = leer_periodo(periodo, ctx.reloj())
+        return Response(
+            content=generar_plantilla(mes),
+            media_type=TIPO_XLSX,
+            headers={
+                "Content-Disposition": f'attachment; filename="plantilla-agpe-{mes.texto}.xlsx"'
+            },
+        )
+
+    @app.post(f"{PREFIJO}/liquidar")
+    def liquidar_mes(
+        usuario: Annotated[Usuario, Depends(usuario_actual)],
+        ctx: Annotated[Contexto, Depends(contexto)],
+        archivo: Annotated[UploadFile, File()],
+        periodo: Annotated[str, Form()],
+        cu: Annotated[str, Form()],
+        cvm: Annotated[str, Form()],
+        contrib_pct: Annotated[str, Form()] = "0",
+        ap_pct: Annotated[str, Form()] = "0",
+    ) -> dict:
+        """Calcula el mes y guarda solo los totales. La matriz se descarta al terminar."""
+        ahora = ctx.reloj()
+        mes = leer_periodo(periodo, ahora)
+        tarifa = leer_tarifa(cu, cvm, contrib_pct, ap_pct)
+        frontera = frontera_de(ctx, usuario)
+        if frontera is None:
+            raise ErrorApi(409, "sin_frontera", "Primero registra tu frontera.")
+
+        liquidacion = calcular(
+            archivo.file.read(),
+            mes,
+            tarifa,
+            obtener_precios=ctx.obtener_precios,
+            config=ctx.ajustes.motor,
+            ahora=ahora,
+        )
+        resultado = liquidacion.resultado
+        try:
+            liquidacion_id = ctx.datos.guardar_liquidacion(
+                fila_liquidacion(
+                    usuario.id, frontera.id, resultado, liquidacion.precios_cargados_en
+                )
+            )
+        except ErrorAlmacen as error:
+            raise _base_caida(
+                error, "No pudimos guardar la liquidación. Inténtalo de nuevo."
+            ) from error
+
+        return {
+            "id": liquidacion_id,
+            "resultado": resultado.model_dump(mode="json"),
+            "desglose": [renglon.model_dump(mode="json") for renglon in desglose(resultado)],
+            "precios": {
+                "origen": liquidacion.origen_precios.value,
+                "cargados_en": liquidacion.precios_cargados_en.isoformat(),
+            },
         }
 
     return app

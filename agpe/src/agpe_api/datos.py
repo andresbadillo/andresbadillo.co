@@ -9,10 +9,12 @@ La clave secreta salta las políticas RLS, así que **cada consulta filtra por e
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
-from agpe_xm.almacen import Almacen, SupabaseREST
+from agpe_core import Periodo, ResultadoLiquidacion
+from agpe_xm.almacen import Almacen, ErrorAlmacen, SupabaseREST
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,7 @@ class Datos(Almacen, Protocol):
     """Lo que la API necesita de la base, además de los precios."""
 
     def frontera_de(self, usuario_id: UUID) -> Frontera | None: ...
+    def guardar_liquidacion(self, fila: dict) -> int: ...
 
 
 class BaseAgpe(SupabaseREST):
@@ -52,3 +55,61 @@ class BaseAgpe(SupabaseREST):
             return None
         fila = filas[0]
         return Frontera(**{**fila, "capacidad_kw": float(fila["capacidad_kw"])})
+
+    def guardar_liquidacion(self, fila: dict) -> int:
+        """Inserta la liquidación y devuelve su id."""
+        creadas = self._pedir(
+            "POST", "liquidaciones", [("select", "id")], [fila], prefer="return=representation"
+        )
+        if not creadas:
+            raise ErrorAlmacen("Supabase no devolvió el id de la liquidación.")
+        return int(creadas[0]["id"])
+
+
+def fila_liquidacion(
+    usuario_id: UUID,
+    frontera_id: int,
+    resultado: ResultadoLiquidacion,
+    precios_cargados_en: datetime,
+) -> dict:
+    """Fila de ``agpe.liquidaciones``: solo totales y metadatos, nunca la matriz horaria."""
+    periodo = Periodo.desde_texto(resultado.periodo)
+    return {
+        "usuario_id": str(usuario_id),
+        "frontera_id": frontera_id,
+        "periodo": date(periodo.anio, periodo.mes, 1).isoformat(),
+        "modo": resultado.modo.value,
+        "asignacion": resultado.asignacion.value,
+        "regla_tope": resultado.regla_tope.value,
+        **{campo: getattr(resultado, campo) for campo in CAMPOS_NUMERICOS},
+        "mcm": resultado.mcm,
+        "hora_corte": resultado.hora_corte.isoformat() if resultado.hora_corte else None,
+        "horas_con_tope": resultado.horas_con_tope,
+        "horas_sin_precio": len(resultado.horas_sin_precio),
+        "dias_faltantes": [dia.isoformat() for dia in resultado.dias_faltantes],
+        "provisional": resultado.provisional,
+        "preliminar": resultado.preliminar,
+        "avisos": [aviso.model_dump() for aviso in resultado.avisos],
+        "motor_version": resultado.motor_version,
+        "precios_cargados_en": precios_cargados_en.isoformat(),
+    }
+
+
+CAMPOS_NUMERICOS = (
+    "imp",
+    "exp",
+    "exc1",
+    "exc2",
+    "cu",
+    "cvm",
+    "contrib_pct",
+    "ap_pct",
+    "energia_neta_cu",
+    "cobro_cvm",
+    "valor_exc2",
+    "ve",
+    "base_contrib_ap",
+    "contribucion",
+    "ap",
+    "total",
+)

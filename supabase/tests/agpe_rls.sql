@@ -21,13 +21,15 @@ insert into agpe.fronteras (
 insert into agpe.liquidaciones (
   usuario_id, frontera_id, periodo, modo, asignacion, regla_tope, imp, exp, exc1, exc2, cu, cvm,
   contrib_pct, ap_pct, energia_neta_cu, cobro_cvm, valor_exc2, ve, base_contrib_ap, contribucion,
-  ap, total, motor_version
+  ap, total, motor_version, precios_cargados_en
 )
 select '00000000-0000-0000-0000-00000000a6e2', id, '2026-11-01', 'transicion_bolsa', 'cronologica',
-  'activacion', 1, 1, 1, 0, 800, 60, 0, 0, 0, -60, 0, -60, 0, 0, 0, 60, '0.1.0'
+  'activacion', 1, 1, 1, 0, 800, 60, 0, 0, 0, -60, 0, -60, 0, 0, 0, 60, '0.1.0', '2026-12-08'
 from agpe.fronteras where niu = 'B-1';
 
-insert into agpe.precios_bolsa (fecha, hora, precio_bolsa, fuente) values ('2026-11-01', 1, 300, 'PrecBolsNaci');
+-- La base real ya tiene precios de XM: no se pisa la fila si existe.
+insert into agpe.precios_bolsa (fecha, hora, precio_bolsa, fuente) values ('2026-11-01', 1, 300, 'PrecBolsNaci')
+on conflict do nothing;
 
 select is(
   (select count(*) from agpe.perfiles where id in (
@@ -49,7 +51,7 @@ select is(
 
 -- Anónimo -----------------------------------------------------------------------------
 set local role anon;
-select is((select count(*) from agpe.precios_bolsa), 1::bigint, 'anon lee precios');
+select ok((select count(*) from agpe.precios_bolsa) > 0, 'anon lee precios');
 select throws_ok($$select count(*) from agpe.perfiles$$, '42501', null, 'anon no lee perfiles');
 select throws_ok($$select count(*) from agpe.liquidaciones$$, '42501', null, 'anon no lee liquidaciones');
 select throws_ok(
@@ -69,7 +71,7 @@ set local role authenticated;
 select is((select count(*) from agpe.perfiles), 1::bigint, 'Ana ve solo su perfil');
 select is((select count(*) from agpe.fronteras), 0::bigint, 'Ana no ve la frontera de Beto');
 select is((select count(*) from agpe.liquidaciones), 0::bigint, 'Ana no ve las liquidaciones de Beto');
-select is((select count(*) from agpe.precios_bolsa), 1::bigint, 'Ana lee precios');
+select ok((select count(*) from agpe.precios_bolsa) > 0, 'Ana lee precios');
 
 select lives_ok($$update agpe.perfiles set nombre = 'Ana'$$, 'Ana edita su nombre');
 select is((select nombre from agpe.perfiles), 'Ana', 'el nombre quedó guardado');

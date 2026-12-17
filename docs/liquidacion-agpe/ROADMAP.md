@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 en curso (4.1 hecha). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 en curso (4.1 y 4.2 hechas). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -380,7 +380,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | # | Subfase | Estado |
 |---|---|---|
 | 4.1 | App FastAPI, validación del JWT con JWKS y acceso a Supabase con la clave de servicio. Hecho: paquete `agpe_api` (FastAPI, PyJWT con ES256 contra el JWKS del proyecto: `aud`, `iss`, `exp`, `sub` y `role = authenticated`), `BaseAgpe` (extiende `SupabaseREST`; toda consulta filtra por el `sub` del JWT), errores JSON en español, `Cache-Control: no-store`, sin `/docs`. Rutas `GET /salud` y `GET /sesion`. Servidor local `python -m agpe_api` (puerto 8077). 30 pruebas nuevas | hecho |
-| 4.2 | `GET /plantilla` y `POST /liquidar` (persistencia de totales, sin guardar la matriz) | pendiente |
+| 4.2 | `GET /plantilla` y `POST /liquidar` (persistencia de totales, sin guardar la matriz). Hecho: `GET /plantilla?periodo=AAAA-MM` (Excel del mes) y `POST /liquidar` (multipart: archivo, periodo, CU, Cvm, % contribución y % AP). Valida el mes (de enero de 2022 al mes en curso, hora de Colombia) y la tarifa; exige frontera (409); errores de lectura con su lista (422); precios de la copia o de XM (503 si no hay, aviso si se usó la copia porque XM no respondió); guarda solo totales con `BaseAgpe.guardar_liquidacion` y responde resultado, desglose y origen de precios. Migración `20261217204638`: columna `precios_cargados_en` en `liquidaciones`; pgTAP ajustado (34 pruebas en verde). Probado con precios reales de noviembre e inserción real en transacción revertida. 24 pruebas nuevas | hecho |
 | 4.3 | Límites: tamaño de archivo, tipo, filas, liquidaciones por hora y usuario | pendiente |
 | 4.4 | Despliegue en preview de Vercel: tamaño del paquete y arranque en frío (decide Vercel vs. Cloud Run) | pendiente |
 

@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import time
+from datetime import UTC, datetime
+from io import BytesIO
 from uuid import UUID, uuid4
 
 import jwt
+import numpy as np
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 
 from agpe_api import Contexto, crear_app
 from agpe_api.ajustes import Ajustes, ErrorConfiguracion
@@ -18,8 +22,12 @@ from agpe_api.autenticacion import (
     VerificadorJWT,
     token_de_cabecera,
 )
-from agpe_api.datos import BaseAgpe, Frontera
+from agpe_api.datos import BaseAgpe, Frontera, fila_liquidacion
+from agpe_core import Periodo, generar_plantilla
+from agpe_core import plantilla as P
 from agpe_xm.almacen import ErrorAlmacen
+from agpe_xm.mes import METRICAS_DIARIAS, PreciosMes
+from agpe_xm.servicio import Origen, PreciosNoDisponibles, ResultadoPrecios
 
 URL = "https://proyecto.supabase.co"
 EMISOR = f"{URL}/auth/v1"
@@ -174,11 +182,20 @@ def test_frontera_de_sin_registro():
 # -- rutas -----------------------------------------------------------------------------------
 
 
+FRONTERA = Frontera(7, "123", None, "ESSD", None, "ESSC", "Comercializador", 1, 9.5, "usuario")
+# 17-dic-2026, 12:00 en Colombia.
+AHORA = datetime(2026, 12, 17, 17, 0, tzinfo=UTC)
+NOV = Periodo(anio=2026, mes=11)
+CARGADOS = datetime(2026, 12, 10, 15, 0, tzinfo=UTC)
+
+
 class DatosFalsos:
-    def __init__(self, frontera: Frontera | None = None, falla: bool = False):
+    def __init__(self, frontera: Frontera | None = None, falla: bool = False, falla_guardar=False):
         self.frontera = frontera
         self.falla = falla
+        self.falla_guardar = falla_guardar
         self.consultas: list[UUID] = []
+        self.guardadas: list[dict] = []
 
     def frontera_de(self, usuario_id):
         self.consultas.append(usuario_id)
@@ -186,11 +203,54 @@ class DatosFalsos:
             raise ErrorAlmacen("caída")
         return self.frontera
 
+    def guardar_liquidacion(self, fila):
+        if self.falla_guardar:
+            raise ErrorAlmacen("caída")
+        self.guardadas.append(fila)
+        return 41 + len(self.guardadas)
 
-def cliente(datos=None, proveedor=None) -> TestClient:
-    ajustes = Ajustes(URL, CLAVE)
-    contexto = Contexto(ajustes=ajustes, verificador=verificador(), datos=datos or DatosFalsos())
+
+def precios_constantes(periodo: Periodo, bolsa=300.0, cargado_en=CARGADOS) -> PreciosMes:
+    n = periodo.num_dias
+    diarios = {nombre: np.full(n, 1400.0) for nombre in METRICAS_DIARIAS}
+    diarios["ponderado"] = np.full(n, 1000.0)
+    return PreciosMes(
+        periodo,
+        np.full((n, 24), bolsa),
+        np.full((n, 24), np.nan),
+        diarios,
+        330.0,
+        cargado_en,
+        "copia",
+    )
+
+
+class PreciosFalsos:
+    def __init__(self, origen=Origen.COPIA, error: Exception | None = None):
+        self.origen = origen
+        self.error = error
+        self.pedidos: list[Periodo] = []
+
+    def __call__(self, periodo, ahora):
+        self.pedidos.append(periodo)
+        if self.error:
+            raise self.error
+        return ResultadoPrecios(precios_constantes(periodo), self.origen)
+
+
+def cliente(datos=None, proveedor=None, precios=None) -> TestClient:
+    contexto = Contexto(
+        ajustes=Ajustes(URL, CLAVE),
+        verificador=verificador(),
+        datos=datos or DatosFalsos(),
+        obtener_precios=precios or PreciosFalsos(),
+        reloj=lambda: AHORA,
+    )
     return TestClient(crear_app(proveedor or (lambda: contexto)), raise_server_exceptions=False)
+
+
+def con_sesion(usuario_id: UUID | None = None) -> dict:
+    return {"Authorization": f"Bearer {firmar(sub=str(usuario_id or uuid4()))}"}
 
 
 def test_salud_no_necesita_sesion_ni_configuracion():
@@ -249,3 +309,235 @@ def test_no_se_publica_la_documentacion_automatica():
     c = cliente()
     for ruta in ("/docs", "/redoc", "/openapi.json"):
         assert c.get(ruta).status_code == 404
+
+
+# -- plantilla y liquidación (4.2) -----------------------------------------------------------
+
+
+def plantilla_llena(periodo: Periodo = NOV, imp=1.0, exp=2.0, omitir=()) -> bytes:
+    """La plantilla del mes con energía constante: ``imp`` kWhR y ``exp`` kWhD por hora."""
+    libro = load_workbook(BytesIO(generar_plantilla(periodo)))
+    hoja = libro[P.HOJA_MATRIZ]
+    valores = {"kWhR": imp, "kWhD": exp}
+    for tipo, (_, _, inicio) in P.BLOQUES.items():
+        for dia in range(1, periodo.num_dias + 1):
+            if dia in omitir:
+                continue
+            for h in range(1, 25):
+                hoja.cell(inicio + dia - 1, P.COL_HORA_1 + h - 1, valores[tipo])
+    salida = BytesIO()
+    libro.save(salida)
+    return salida.getvalue()
+
+
+def liquidar(c: TestClient, archivo: bytes | None = None, usuario_id=None, **campos):
+    datos = {"periodo": "2026-11", "cu": "800.5", "cvm": "60", "contrib_pct": "0", "ap_pct": "0"}
+    datos.update(campos)
+    datos = {k: v for k, v in datos.items() if v is not None}
+    return c.post(
+        "/api/agpe/liquidar",
+        data=datos,
+        files={
+            "archivo": ("energia.xlsx", archivo or plantilla_llena(), "application/octet-stream")
+        },
+        headers=con_sesion(usuario_id),
+    )
+
+
+def test_plantilla_del_mes_se_descarga_con_sesion():
+    respuesta = cliente().get("/api/agpe/plantilla?periodo=2026-11", headers=con_sesion())
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"].startswith("application/vnd.openxmlformats")
+    assert 'filename="plantilla-agpe-2026-11.xlsx"' in respuesta.headers["content-disposition"]
+    hoja = load_workbook(BytesIO(respuesta.content))[P.HOJA_MATRIZ]
+    assert hoja[P.CELDA_MARCA].value == P.MARCA_PLANTILLA
+
+
+def test_plantilla_sin_sesion_responde_401():
+    assert cliente().get("/api/agpe/plantilla?periodo=2026-11").status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("periodo", "codigo"),
+    [
+        (None, "periodo_invalido"),
+        ("2026-13", "periodo_invalido"),
+        ("nov-2026", "periodo_invalido"),
+        ("2027-01", "mes_futuro"),
+        ("2021-12", "mes_muy_antiguo"),
+    ],
+)
+def test_plantilla_valida_el_periodo(periodo, codigo):
+    url = "/api/agpe/plantilla" + (f"?periodo={periodo}" if periodo else "")
+    respuesta = cliente().get(url, headers=con_sesion())
+    assert respuesta.status_code == 422
+    assert respuesta.json()["error"]["codigo"] == codigo
+
+
+def test_el_mes_en_curso_se_puede_liquidar_en_hora_de_colombia():
+    # 1-dic-2026 a las 02:00 UTC todavía es 30-nov en Colombia: diciembre aún es futuro.
+    contexto = Contexto(
+        ajustes=Ajustes(URL, CLAVE),
+        verificador=verificador(),
+        datos=DatosFalsos(),
+        obtener_precios=PreciosFalsos(),
+        reloj=lambda: datetime(2026, 12, 1, 2, 0, tzinfo=UTC),
+    )
+    c = TestClient(crear_app(lambda: contexto))
+    assert c.get("/api/agpe/plantilla?periodo=2026-11", headers=con_sesion()).status_code == 200
+    respuesta = c.get("/api/agpe/plantilla?periodo=2026-12", headers=con_sesion())
+    assert respuesta.json()["error"]["codigo"] == "mes_futuro"
+
+
+def test_liquidar_calcula_guarda_los_totales_y_devuelve_el_desglose():
+    usuario_id = uuid4()
+    datos = DatosFalsos(frontera=FRONTERA)
+    precios = PreciosFalsos()
+    respuesta = liquidar(cliente(datos, precios=precios), usuario_id=usuario_id)
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+
+    resultado = cuerpo["resultado"]
+    horas = NOV.num_dias * 24
+    assert resultado["imp"] == pytest.approx(horas * 1.0)
+    assert resultado["exp"] == pytest.approx(horas * 2.0)
+    assert resultado["exc2"] == pytest.approx(horas * 1.0)
+    assert resultado["valor_exc2"] == pytest.approx(horas * 300.0)
+    assert resultado["cu"] == pytest.approx(800.5)
+    assert [r["clave"] for r in cuerpo["desglose"]][0] == "imp"
+    assert cuerpo["precios"] == {"origen": "copia", "cargados_en": CARGADOS.isoformat()}
+    assert cuerpo["id"] == 42
+    assert precios.pedidos == [NOV]
+
+    (fila,) = datos.guardadas
+    assert fila["usuario_id"] == str(usuario_id)
+    assert fila["frontera_id"] == FRONTERA.id
+    assert fila["periodo"] == "2026-11-01"
+    assert fila["total"] == pytest.approx(resultado["total"])
+    assert fila["precios_cargados_en"] == CARGADOS.isoformat()
+    # Solo totales: nada con forma de matriz horaria.
+    assert all(not isinstance(v, list) or len(v) < 24 for v in fila.values())
+
+
+def test_liquidar_acepta_numeros_en_texto_y_porcentajes():
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos), contrib_pct="20", ap_pct="15.5")
+    assert respuesta.status_code == 200
+    assert datos.guardadas[0]["contrib_pct"] == 20
+    assert datos.guardadas[0]["ap_pct"] == 15.5
+
+
+@pytest.mark.parametrize(
+    ("campos", "detalle"),
+    [
+        ({"cu": "ochocientos"}, None),
+        ({"cu": "nan"}, None),
+        ({"cvm": "-1"}, "no puede ser negativo"),
+        ({"contrib_pct": "120"}, "entre 0 y 100"),
+    ],
+)
+def test_liquidar_rechaza_tarifas_invalidas(campos, detalle):
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos), **campos)
+    assert respuesta.status_code == 422
+    error = respuesta.json()["error"]
+    assert error["codigo"] == "tarifa_invalida"
+    if detalle:
+        assert any(detalle in d for d in error["detalle"])
+    assert datos.guardadas == []
+
+
+def test_liquidar_sin_frontera_responde_409():
+    respuesta = liquidar(cliente(DatosFalsos(frontera=None)))
+    assert respuesta.status_code == 409
+    assert respuesta.json()["error"]["codigo"] == "sin_frontera"
+
+
+def test_liquidar_con_archivo_invalido_devuelve_los_errores_de_la_lectura():
+    datos = DatosFalsos(frontera=FRONTERA)
+    precios = PreciosFalsos()
+    respuesta = liquidar(cliente(datos, precios=precios), archivo=b"no es un excel")
+    assert respuesta.status_code == 422
+    error = respuesta.json()["error"]
+    assert error["codigo"] == "archivo_invalido"
+    assert error["detalle"] and {"codigo", "mensaje", "detalle"} <= set(error["detalle"][0])
+    assert precios.pedidos == []  # no se consulta XM si el archivo no sirve
+    assert datos.guardadas == []
+
+
+def test_liquidar_avisa_una_vez_los_dias_faltantes():
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos), archivo=plantilla_llena(omitir=(3,)))
+    assert respuesta.status_code == 200
+    codigos = [a["codigo"] for a in respuesta.json()["resultado"]["avisos"]]
+    assert codigos.count("dias_faltantes") == 1
+
+
+def test_liquidar_sin_precios_responde_503_y_no_guarda():
+    datos = DatosFalsos(frontera=FRONTERA)
+    precios = PreciosFalsos(error=PreciosNoDisponibles("XM no está respondiendo."))
+    respuesta = liquidar(cliente(datos, precios=precios))
+    assert respuesta.status_code == 503
+    assert respuesta.json()["error"] == {
+        "codigo": "precios_no_disponibles",
+        "mensaje": "XM no está respondiendo.",
+        "detalle": [],
+    }
+    assert datos.guardadas == []
+
+
+def test_liquidar_con_precios_de_respaldo_lo_avisa():
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos, precios=PreciosFalsos(origen=Origen.COPIA_SIN_XM)))
+    assert respuesta.status_code == 200
+    avisos = respuesta.json()["resultado"]["avisos"]
+    assert "precios_de_respaldo" in [a["codigo"] for a in avisos]
+    assert respuesta.json()["precios"]["origen"] == "copia_sin_xm"
+
+
+def test_liquidar_si_falla_el_guardado_responde_503():
+    respuesta = liquidar(cliente(DatosFalsos(frontera=FRONTERA, falla_guardar=True)))
+    assert respuesta.status_code == 503
+    assert respuesta.json()["error"]["codigo"] == "base_no_disponible"
+
+
+def test_liquidar_sin_archivo_o_sin_sesion():
+    c = cliente(DatosFalsos(frontera=FRONTERA))
+    sin_archivo = c.post("/api/agpe/liquidar", data={"periodo": "2026-11"}, headers=con_sesion())
+    assert sin_archivo.status_code == 422
+    assert sin_archivo.json()["error"]["codigo"] == "datos_invalidos"
+    sin_sesion = c.post(
+        "/api/agpe/liquidar",
+        data={"periodo": "2026-11", "cu": "1", "cvm": "1"},
+        files={"archivo": ("a.xlsx", plantilla_llena(), "application/octet-stream")},
+    )
+    assert sin_sesion.status_code == 401
+
+
+def test_guardar_liquidacion_pide_el_id_y_escribe_en_agpe():
+    rest = RESTFalso((201, b'[{"id": 9}]'))
+    fila = {"usuario_id": str(uuid4()), "total": 1.0}
+    assert BaseAgpe(URL, CLAVE, rest).guardar_liquidacion(fila) == 9
+    metodo, url, cabeceras = rest.pedidos[0]
+    assert (metodo, cabeceras["Content-Profile"]) == ("POST", "agpe")
+    assert url.endswith("/rest/v1/liquidaciones?select=id")
+    assert cabeceras["Prefer"] == "return=representation"
+
+
+def test_guardar_liquidacion_sin_id_es_error():
+    with pytest.raises(ErrorAlmacen):
+        BaseAgpe(URL, CLAVE, RESTFalso((201, b"[]"))).guardar_liquidacion({})
+
+
+def test_fila_liquidacion_tiene_las_columnas_de_la_tabla():
+    datos = DatosFalsos(frontera=FRONTERA)
+    liquidar(cliente(datos))
+    columnas = {
+        "usuario_id", "frontera_id", "periodo", "modo", "asignacion", "regla_tope", "imp", "exp",
+        "exc1", "exc2", "cu", "cvm", "contrib_pct", "ap_pct", "mcm", "energia_neta_cu",
+        "cobro_cvm", "valor_exc2", "ve", "base_contrib_ap", "contribucion", "ap", "total",
+        "hora_corte", "horas_con_tope", "horas_sin_precio", "dias_faltantes", "provisional",
+        "preliminar", "avisos", "motor_version", "precios_cargados_en",
+    }  # fmt: skip
+    assert set(datos.guardadas[0]) == columnas
+    assert fila_liquidacion is not None

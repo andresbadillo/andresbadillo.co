@@ -46,5 +46,7 @@ Queda en `http://127.0.0.1:8077/api/agpe/salud` (otro puerto con `AGPE_API_PUERT
 |---|---|---|
 | `GET /api/agpe/salud` | no | Responde `ok` y la versión del motor. |
 | `GET /api/agpe/sesion` | sí | Usuario del token y su frontera, si la registró. |
+| `GET /api/agpe/plantilla?periodo=AAAA-MM` | sí | Plantilla Excel del mes. |
+| `POST /api/agpe/liquidar` | sí | Multipart: `archivo`, `periodo`, `cu`, `cvm`, `contrib_pct`, `ap_pct` (números con punto decimal). Liquida, guarda solo los totales y devuelve `id`, `resultado`, `desglose` y `precios`. |
 
 Errores siempre en JSON: `{"error": {"codigo", "mensaje", "detalle"}}`, con mensajes en español.
