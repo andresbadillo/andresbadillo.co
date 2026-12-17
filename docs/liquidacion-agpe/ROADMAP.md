@@ -432,7 +432,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | `vercel.ts` | Rewrite `/api/agpe/(.*)` antes del fallback SPA y configuración de la función Python (la CSP ya permite el Supabase de la web) (aprobado por Andrés) | hecho (4.4) |
 | `requirements.txt` y `.python-version` en la raíz; `api/agpe.py` | Dependencias y punto de entrada de la función Python (sin `pyproject.toml` en la raíz) | hecho (4.4) |
 | `vite.config.ts` | Proxy de desarrollo `/api/agpe` → `127.0.0.1:8077` (o `AGPE_API_PUERTO`); no afecta el build ni producción (aprobado por Andrés) | hecho (inicio de la Fase 5) |
-| `.github/workflows/` | `agpe-python.yml` (pytest + ruff). Ya no hay cron de XM (D-023) | pendiente (estaba en la Fase 4) |
+| `.github/workflows/` | `agpe-python.yml`: en cada push o PR que toque `agpe/`, `api/agpe.py`, `requirements.txt` o `.python-version`, corre `uv sync --locked`, ruff (lint y formato) y pytest, sin red ni secretos. Ya no hay cron de XM (D-023) | hecho (cierre de la Fase 4) |
 | `.env.example` | Variables nuevas (ver abajo) | cada fase |
 | `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` al sitemap y quizá un enlace en el header | 7 |
 | Supabase (proyecto de la web) | Esquema `agpe` (hecho, 2.2), esquema expuesto en la Data API (2.4), registro público con CAPTCHA (2.5), `supabase/config.toml` y README (hecho) | 2.2–2.5 |
