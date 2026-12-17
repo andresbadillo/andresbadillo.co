@@ -55,8 +55,7 @@ flowchart LR
   A -->|lee precios, frontera\nescribe totales| S
   A -->|PDF adjunto| R[Resend]
   S -->|SMTP de Auth| R
-  G[GitHub Actions\ncron diario] -->|API REST de XM| X[(XM servapibi)]
-  G -->|upsert con service role| S
+  A -->|precios del mes si faltan\no no son definitivos| X[(XM servapibi)]
 ```
 
 ### 2.1 Front (en la web actual)
@@ -153,16 +152,21 @@ API:
 - Requiere **verificar el dominio** `andresbadillo.co` en Resend (registros DNS SPF/DKIM) y elegir un remitente, por ejemplo `liquidacion@andresbadillo.co`. **Necesita tu aprobación y acceso al DNS.**
 - PDF generado en Python con **fpdf2** (Python puro y liviano, fuentes TTF Unicode). Usa Inter (licencia OFL) y los colores de los tokens del sitio.
 
-### 2.5 Carga periódica de precios de XM
+### 2.5 Precios de XM: ventana de 12 meses, carga bajo demanda (D-023)
 
-**GitHub Actions con cron diario** (`.github/workflows/agpe-xm.yml`), 13:00 UTC (08:00 hora Colombia), más ejecución manual con rango de fechas para cargas históricas.
+Sin job programado. La API trae de XM lo que falte en el momento de liquidar y mantiene en la base una **ventana móvil de 12 meses**.
 
-- Script `agpe_xm` en Python que llama **directamente la API REST de XM** (`https://servapibi.xm.com.co/{hourly|daily|monthly|lists}`, `POST` con `MetricId`, `Entity`, `StartDate`, `EndDate`, máximo 31 días por consulta en métricas horarias y diarias).
-  - No usa `pydataxm` en ejecución: la versión 0.3.19 falla en Python 3.14 (usa `nest_asyncio`) y añade dependencias pesadas. Sí se usó para verificar el catálogo de métricas.
-- Cada día recarga el mes en curso y el anterior: XM publica con 2–3 días de retraso (el 17-dic-2026 el último precio de bolsa disponible era del 14-dic) y puede revisar valores.
-- Idempotente: `upsert` por (fecha, hora), (fecha) o (mes). Guarda `fuente` (métrica de XM) y `cargado_en`.
-- Escribe con la clave secreta de Supabase guardada en *GitHub Actions secrets*. Nunca en el repo.
-- Ojo: GitHub desactiva los workflows programados de un repo público tras 60 días sin actividad. Se documenta cómo reactivarlo y el panel avisa si los precios llevan más de 5 días sin actualizarse.
+- **Ventana:** el mes en curso y los 12 meses cerrados anteriores. El 17-dic-2026 son dic-2025 a nov-2026, más lo que haya de dic-2026.
+- **Carga inicial:** los 12 meses cerrados, más la lista de agentes. Se corre una vez con un comando de `agpe_xm` (unas 50 consultas, un par de minutos). La corre Andrés con la clave secreta en su `.env.local`.
+- **Al liquidar un mes dentro de la ventana:**
+  - si está guardado y es definitivo, se usa la copia, sin llamar a XM;
+  - si falta, o si es el mes anterior y aún no es el día 8 del mes en curso, la API lo trae de XM (4 consultas en paralelo, 0,6–0,9 s medidos el 17-dic-2026), lo guarda (`upsert` por (fecha, hora), (fecha) o (mes), con `fuente` y `cargado_en`) y liquida;
+  - si XM falla y hay copia, se liquida con la copia y se avisa. Sin copia, sale un error claro.
+- **Al liquidar un mes fuera de la ventana:** se consulta a XM en el momento y **no se guarda**. Si XM falla, no se puede liquidar ese mes.
+- **Purga del mes 13:** cada vez que la API guarda precios, borra los de meses anteriores a la ventana (`precios_bolsa`, `precios_escasez`, `mcm`). Decisión de Andrés: se borra aunque haya liquidaciones de ese mes. Para conservar un rastro mínimo, cada liquidación guarda `precios_cargados_en`, la fecha de la copia de precios usada (columna nueva en la Fase 4).
+- **Agentes** (`ListadoAgentes`): se refrescan bajo demanda si la copia tiene más de 7 días. No se purgan.
+- **Cliente:** `agpe_xm` llama **directamente la API REST de XM** (`https://servapibi.xm.com.co/{hourly|daily|monthly|lists}`, `POST` con `MetricId`, `Entity`, `StartDate`, `EndDate`, máximo 31 días por consulta). No usa `pydataxm` en ejecución: la versión 0.3.19 falla en Python 3.14 (`nest_asyncio`) y añade dependencias pesadas. Sí se usó para verificar el catálogo de métricas.
+- Escribe con la clave secreta de Supabase, solo del lado del servidor (variables de Vercel). Nunca en el repo.
 
 Métricas verificadas en el catálogo de XM (`ListadoMetricas`) y con datos reales el 2026-12-17:
 
@@ -362,14 +366,14 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 2.4 | Auth: exponer el esquema `agpe` en la Data API, SMTP de Resend, plantilla OTP, Google y Microsoft (`azure`, `common`), URLs de redirección; guía paso a paso en `docs/liquidacion-agpe/` | pendiente |
 | 2.5 | Cliente Supabase de la herramienta (`storageKey` propio), login, callback y consentimiento con versión de política; **habilitar el registro público con CAPTCHA** | pendiente |
 
-### Fase 3 — Carga de precios de XM · `pendiente`
+### Fase 3 — Precios de XM bajo demanda (ventana de 12 meses) · `pendiente`
 
 | # | Subfase | Estado |
 |---|---|---|
 | 3.1 | Cliente REST de XM (`agpe_xm`), mapeo de métricas y validación de unidades | pendiente |
-| 3.2 | Upsert idempotente con fuente y fecha de carga; pruebas con respuestas grabadas | pendiente |
-| 3.3 | Workflow programado + ejecución manual con rango; carga histórica de 2025–2026 | pendiente |
-| 3.4 | Catálogo de comercializadores y OR (según la respuesta a P-1) | pendiente |
+| 3.2 | Guardado idempotente (`upsert`) con fuente y fecha de carga, regla del día 8 y purga del mes 13; pruebas con respuestas grabadas | pendiente |
+| 3.3 | Comando de carga inicial de los últimos 12 meses (lo ejecuta Andrés); sin cron | pendiente |
+| 3.4 | Catálogo de comercializadores y OR (D-014), refrescado bajo demanda cada 7 días | pendiente |
 
 ### Fase 4 — API FastAPI y plantilla · `pendiente`
 
@@ -425,7 +429,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | `src/router.tsx` | Una ruta lazy `/liquidacionagpe/*` | 5.1 (2.5 para login) |
 | `vercel.ts` | Rewrite `/api/agpe/(.*)` antes del fallback SPA y configuración de la función Python (la CSP ya permite el Supabase de la web) | 4.4 |
 | `pyproject.toml` / `requirements.txt` en la raíz | Solo si Vercel lo exige para la función Python | 4.4 |
-| `.github/workflows/` | `agpe-xm.yml` (cron) y `agpe-python.yml` (pytest + ruff) | 1.4 y 3.3 |
+| `.github/workflows/` | `agpe-python.yml` (pytest + ruff). Ya no hay cron de XM (D-023) | 4 |
 | `.env.example` | Variables nuevas (ver abajo) | cada fase |
 | `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` al sitemap y quizá un enlace en el header | 7 |
 | Supabase (proyecto de la web) | Esquema `agpe` (hecho, 2.2), esquema expuesto en la Data API (2.4), registro público con CAPTCHA (2.5), `supabase/config.toml` y README (hecho) | 2.2–2.5 |
@@ -444,7 +448,6 @@ AGPE_RESEND_FROM=
 RESEND_API_KEY=            # ya existe
 AGPE_MODO=transicion_bolsa # transicion_bolsa | mcm
 AGPE_HABILITAR_MCM=false
-# GitHub Actions secrets: AGPE_SUPABASE_URL, AGPE_SUPABASE_SECRET_KEY
 ```
 
 ---
@@ -457,7 +460,7 @@ AGPE_HABILITAR_MCM=false
 | D-002 | 2026-12-17 | ~~Proyecto de Supabase separado~~ → **proyecto de la web con esquema `agpe`** (límite de 2 proyectos gratuitos). Registro público con CAPTCHA en 2.5; el admin sigue protegido por `app_metadata.role`. | aprobada (revisada) |
 | D-003 | 2026-12-17 | API FastAPI como Vercel Python Function en el mismo proyecto (`/api/agpe/*`), en el **plan Hobby**. Alternativa: Cloud Run. Se valida en 4.4. | aprobada |
 | D-004 | 2026-12-17 | Resend para el PDF y como SMTP de Supabase Auth; PDF con fpdf2. Se verifica el dominio `andresbadillo.co`. Resend no puede enviar desde una dirección de Gmail, así que el remitente será una dirección del dominio (propuesta: `liquidacion@andresbadillo.co`) con *responder a* el correo personal de Andrés. El reenvío de `contacto@andresbadillo.co` a su bandeja (Cloudflare Email Routing o ImprovMX, gratis) se decide en 2.4. | aprobada, detalle en 2.4 |
-| D-005 | 2026-12-17 | Job de XM en GitHub Actions con la API REST de XM directa; `pydataxm` solo para consultar el catálogo (falla en Python 3.14). | aprobada |
+| D-005 | 2026-12-17 | ~~Job de XM en GitHub Actions~~ → reemplazado por D-023. API REST de XM directa; `pydataxm` solo para consultar el catálogo (falla en Python 3.14). | aprobada (revisada) |
 | D-006 | 2026-12-17 | Asignación de Exc2 cronológica por defecto (Anexo 4, `hx`/EEHA); `prorrata` como alternativa configurable. | aprobada |
 | D-007 | 2026-12-17 | Tope: solo si `PB_h > PEa_d`; entonces `min(PB_h, PTB_h)`, o `min(PB_h, PEp_d)` si no hay PTB. Opción `ponderado_siempre`. | **confirmada por Andrés** |
 | D-008 | 2026-12-17 | `precios_escasez` diaria (XM los publica por día y pueden cambiar dentro del mes). | aprobada |
@@ -469,12 +472,13 @@ AGPE_HABILITAR_MCM=false
 | D-014 | 2026-12-17 | Comercializadores y OR salen de la lista oficial de agentes de XM (`ListadoAgentes`: `COMERCIALIZACIÓN` y `DISTRIBUCIÓN`, en operación). | aprobada |
 | D-015 | 2026-12-17 | Liquidar dos veces el mismo mes guarda historial; el panel muestra la última por mes. | aprobada |
 | D-016 | 2026-12-17 | El NIU es único por (`operador_red`, `niu`), además de una frontera por cuenta. | aprobada |
-| D-017 | 2026-12-17 | El precio de bolsa del mes anterior en versión TXF (definitiva) sale entre el 5 y el 7 de cada mes. El job recarga el mes anterior a diario, y una liquidación del mes *m* hecha antes del día 8 del mes *m+1* se marca **«preliminar»** (precios aún no definitivos). La API de XM no informa la versión, así que se deduce por la fecha de carga. | aprobada |
+| D-017 | 2026-12-17 | El precio de bolsa del mes anterior en versión TXF (definitiva) sale entre el 5 y el 7 de cada mes. Hasta el día 8 la API vuelve a traer de XM el mes anterior (D-023), y una liquidación del mes *m* hecha antes del día 8 del mes *m+1* se marca **«preliminar»** (precios aún no definitivos). La API de XM no informa la versión, así que se deduce por la fecha de carga. | aprobada |
 | D-018 | 2026-12-17 | Los commits y el push los hace Andrés; el agente entrega comandos y mensaje. El localhost queda abierto para revisar. | aprobada |
 | D-019 | 2026-12-17 | Python 3.12 como versión fijada (`agpe/.python-version`), compatible con el runtime de Vercel. Tipos con Pydantic v2; matrices y precios como arreglos numpy de forma (días, 24). | aprobada (1.1) |
 | D-020 | 2026-12-17 | Plantilla Excel general (versión 2): marca personal sin foto, año y mes editables, primero todo el mes de importada y luego todo el de entregada, rangos de pegado desbloqueados y el resto protegido, columna REVISIÓN. El lector reconoce la plantilla por una marca oculta y la lee por posición; también acepta un formato libre con encabezados. Se adelantó la subfase 1.5 y se hizo con 1.2. `defusedxml` para leer el XML de forma segura. | aprobada |
 | D-021 | 2026-12-17 | Decimales: las celdas numéricas no son ambiguas; en celdas de texto se aceptan formas inequívocas y se rechazan `1.234` / `1,234` (ver §3.5). | aprobada |
 | D-022 | 2026-12-17 | Cálculo (1.3): `liquidar(matriz, precios_bolsa, tope_escasez, tarifa, params, modo, *, mcm, config, fecha_precios)`. Horas con Exc2 sin precio de bolsa se valoran en $0, se listan y el resultado queda «provisional» (propuesta de P-7). Si falta el precio de escasez que decide el tope, se usa el precio sin tope con aviso `tope_sin_dato`. `hora_corte` = inicio de la primera hora con Exc2. «Preliminar» se decide con `fecha_precios` (fecha de carga de los precios) frente al día 8 del mes siguiente. Sin redondeos intermedios; `desglose()` redondea (kWh a 4, COP a 2). `modo=mcm` lanza `ModoNoDisponible` si la bandera está apagada. | aprobada (1.3) |
+| D-023 | 2026-12-17 | Precios de XM sin job programado: carga inicial de 12 meses y luego bajo demanda desde la API (regla del día 8 para el mes anterior). Ventana móvil de 12 meses cerrados más el mes en curso; **el mes 13 se borra**, aunque tenga liquidaciones (decisión de Andrés). Fuera de la ventana se consulta a XM sin guardar. Cada liquidación guarda `precios_cargados_en`. | aprobada |
 
 ---
 
