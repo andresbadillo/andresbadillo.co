@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fase 0 aprobada. Fase 1 en curso (subfases 1.1, 1.2, 1.3 y 1.5 hechas; sigue 1.4).
+**Estado actual:** Fases 0 y 1 hechas (motor `agpe_core` con 173 pruebas). Sigue la Fase 2, que empieza por crear el proyecto de Supabase **con aprobación de Andrés**.
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -227,7 +227,7 @@ si PB_h >  PEa_d: Pvalor_h = min(PB_h, PTB_h)   # si XM no publicó PTB_h: min(P
 - Diferencia con la fórmula del planteamiento inicial (`min(PB_h, tope_m)` siempre): esa lectura recortaría también horas entre `PEp` y `PEa`. La definición de `Pbolsa` del Anexo 4 dice «siempre y cuando no supere el precio de escasez ponderado», lo que admite esa lectura. Por eso queda como opción `tope = "ponderado_siempre"`, no como valor por defecto. **Pendiente de tu confirmación (P-8).**
 - Los precios de escasez son **diarios** en XM y pueden cambiar dentro del mes, así que el tope se aplica con el valor del día de cada hora (D-008).
 
-**Modo `mcm` (desactivado por bandera).** `Valor_Exc2 = Σ exc2_h · P_h` con `P_h` = MCm del mes y el mismo tope hora a hora contra el precio de escasez del día. Como el precio de transacción es propio de la bolsa, en este modo el tope usa el escasez ponderado. Queda por confirmar en la Fase 1 qué MC se usa (`MC_m` o `MC_{m−1}`) según el art. 6 de la Res. 119 de 2007.
+**Modo `mcm` (desactivado por bandera).** `Valor_Exc2 = Σ exc2_h · P_h` con `P_h` = MCm del mes y el mismo tope hora a hora contra el precio de escasez del día. Como el precio de transacción es propio de la bolsa, en este modo el tope usa el escasez ponderado. Queda abierto qué MC se usa (`MC_m` o `MC_{m−1}`) según el art. 6 de la Res. 119 de 2007 (P-11); el motor recibe el valor que le pasen.
 
 ### 3.3 Fórmula del motor
 
@@ -334,14 +334,14 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 0.4 | Verificar métricas de XM con datos reales | hecho |
 | 0.5 | Proponer arquitectura y escribir este roadmap | hecho |
 
-### Fase 1 — Motor `agpe_core` con pruebas (sin UI) · `en curso`
+### Fase 1 — Motor `agpe_core` con pruebas (sin UI) · `hecho`
 
 | # | Subfase | Estado |
 |---|---|---|
 | 1.1 | Estructura `agpe/` con uv, tipos Pydantic (`Matriz`, `PreciosBolsa`, `TopeEscasez`, `Tarifa`, `Parametros`, `ResultadoLiquidacion`) y configuración (`modo`, `asignacion`, `tope`, bandera de `mcm`) | hecho |
 | 1.2 | Lectura y validación de la matriz con mensajes claros (`agpe_core.lectura.leer_matriz`) | hecho |
 | 1.3 | Cálculo: Exc1/Exc2 horario vectorizado, valoración con tope, VE, contribución, AP y total; modo `mcm` (`agpe_core.calculo.liquidar` y `desglose`) | hecho |
-| 1.4 | Pruebas: Imp = 0, Exp = 0, Exp = Imp, corte a mitad de hora, días faltantes, precios sobre y bajo el tope, horas sin PTB, `mcm`, contribución y AP en 0 % y 20 %, porcentajes fuera de rango y **un caso completo calculado a mano y documentado** | pendiente |
+| 1.4 | Pruebas: Imp = 0, Exp = 0, Exp = Imp, corte a mitad de hora, días faltantes, precios sobre y bajo el tope, horas sin PTB, `mcm`, contribución y AP en 0 % y 20 %, porcentajes fuera de rango, invariantes con datos aleatorios y **un caso completo calculado a mano** ([caso-a-mano.md](caso-a-mano.md), `tests/test_caso_a_mano.py`) | hecho |
 | 1.5 | Generación de la plantilla Excel tipada del mes (bytes en memoria) — se adelantó y se hizo junto con 1.2 | hecho |
 
 ### Fase 2 — Supabase: esquema, RLS, autenticación y consentimiento · `pendiente`
@@ -478,6 +478,7 @@ AGPE_HABILITAR_MCM=false
 |---|---|---|
 | P-7 | Si faltan precios de bolsa (mes en curso), ¿bloquear o permitir con aviso? | Permitir con aviso y marcar «provisional». |
 | P-9 | Llave Bre-B y QR: los pones tú en `public/liquidacionagpe/`. | Marcador hasta tenerlos. |
+| P-11 | Modo `mcm`: ¿se usa el MC del mes liquidado o el del mes anterior (art. 6 de la Res. 119 de 2007)? | No bloquea: el modo está apagado. Se resuelve antes de encender la bandera. |
 | P-10 | Remitente y reenvío de correo: ¿`liquidacion@andresbadillo.co`? ¿Activamos el reenvío de `contacto@` a tu bandeja con Cloudflare Email Routing o ImprovMX? | Se decide en 2.4. |
 
 Resueltas el 2026-12-17: P-1 (D-014), P-2 (D-002), P-3 (D-016), P-4 (D-004), P-5 (D-003), P-6 (D-015), P-8 (D-007).

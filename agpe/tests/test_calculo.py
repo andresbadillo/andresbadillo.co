@@ -336,3 +336,73 @@ class TestDesglose:
         assert r.total == pytest.approx(-r.ve + r.contribucion + r.ap)
         assert r.ve == pytest.approx(r.energia_neta_cu + r.cobro_cvm + r.valor_exc2)
         assert r.exc1 + r.exc2 == pytest.approx(r.exp)
+
+
+# --- Contribución y alumbrado público -----------------------------------------------------
+
+
+class TestContribucionYAp:
+    """Déficit de 70 kWh a CU 800 → base 56.000."""
+
+    @pytest.mark.parametrize(
+        ("contrib", "ap", "esperado_contrib", "esperado_ap"),
+        [(0, 0, 0, 0), (20, 0, 11_200, 0), (0, 20, 0, 11_200), (20, 20, 11_200, 11_200)],
+    )
+    def test_porcentajes(self, contrib, ap, esperado_contrib, esperado_ap):
+        m = matriz(imp={(3, 19): 100}, exp={(3, 12): 30})
+        r = liquidar(
+            m, precios(), tope(), Tarifa(cu=800, cvm=60, contrib_pct=contrib, ap_pct=ap), PARAMS
+        )
+        assert r.contribucion == pytest.approx(esperado_contrib)
+        assert r.ap == pytest.approx(esperado_ap)
+        assert r.total == pytest.approx(57_800 + esperado_contrib + esperado_ap)
+        claves = [x.clave for x in desglose(r)]
+        assert ("contribucion" in claves) is (contrib > 0)
+        assert ("ap" in claves) is (ap > 0)
+
+    def test_sin_deficit_no_hay_contribucion(self):
+        m = matriz(imp={(3, 19): 10}, exp={(3, 12): 30})
+        r = liquidar(
+            m, precios(), tope(), Tarifa(cu=800, cvm=60, contrib_pct=20, ap_pct=20), PARAMS
+        )
+        assert r.base_contrib_ap == 0 and r.contribucion == 0 and r.ap == 0
+
+
+# --- Propiedades con datos aleatorios -----------------------------------------------------
+
+
+@pytest.mark.parametrize("semilla", range(25))
+def test_invariantes(semilla):
+    rng = np.random.default_rng(semilla)
+    imp = rng.random((N, 24)) * rng.choice([0, 1, 3])
+    exp = rng.random((N, 24)) * rng.choice([0, 1, 4]) * (rng.random((N, 24)) > 0.5)
+    pb = rng.random((N, 24)) * 2000
+    ptb = np.where(rng.random((N, 24)) > 0.7, 1058.20862, np.nan)
+    tarifa = Tarifa(cu=rng.random() * 1000, cvm=rng.random() * 100, contrib_pct=20, ap_pct=15)
+    r = liquidar(
+        MatrizEnergia(NOV, imp, exp),
+        PreciosBolsa(NOV, pb, ptb),
+        TopeEscasez(NOV, np.full(N, 1426.55664), np.full(N, 1058.20862)),
+        tarifa,
+        PARAMS,
+    )
+    assert r.exc1 == pytest.approx(min(r.imp, r.exp))
+    assert r.exc1 + r.exc2 == pytest.approx(r.exp)
+    assert r.ve == pytest.approx(r.energia_neta_cu + r.cobro_cvm + r.valor_exc2)
+    assert r.total == pytest.approx(-r.ve + r.contribucion + r.ap)
+    # Ninguna hora se paga por encima de su precio de bolsa ni de 2.000.
+    assert 0 <= r.valor_exc2 <= r.exc2 * 2000 + 1e-6
+    # El reparto horario suma Exc2 en las dos asignaciones.
+    for asignacion in Asignacion:
+        exc2_h = repartir_exc2(exp.ravel(), r.imp, asignacion)
+        assert exc2_h.sum() == pytest.approx(r.exc2, abs=1e-6)
+        assert np.all(exc2_h <= exp.ravel() + 1e-12)
+
+
+def test_resultado_se_serializa():
+    m = matriz(imp=un_dia_de(1), exp={(2, 12): 30})
+    r = liquidar(m, precios(), tope(), TARIFA, PARAMS, fecha_precios=date(2026, 12, 1))
+    copia = r.model_validate_json(r.model_dump_json())
+    assert copia == r
+    assert copia.hora_corte == datetime(2026, 11, 2, 11)
+    assert "imp_h" not in r.model_dump()  # solo totales: nada horario se guarda
