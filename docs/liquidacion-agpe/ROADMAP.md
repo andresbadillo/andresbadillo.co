@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 en curso (4.1 y 4.2 hechas). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 en curso (4.1 a 4.3 hechas; 4.4 lista para el preview de Vercel). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -381,8 +381,8 @@ Estados: `pendiente`, `en curso`, `hecho`.
 |---|---|---|
 | 4.1 | App FastAPI, validación del JWT con JWKS y acceso a Supabase con la clave de servicio. Hecho: paquete `agpe_api` (FastAPI, PyJWT con ES256 contra el JWKS del proyecto: `aud`, `iss`, `exp`, `sub` y `role = authenticated`), `BaseAgpe` (extiende `SupabaseREST`; toda consulta filtra por el `sub` del JWT), errores JSON en español, `Cache-Control: no-store`, sin `/docs`. Rutas `GET /salud` y `GET /sesion`. Servidor local `python -m agpe_api` (puerto 8077). 30 pruebas nuevas | hecho |
 | 4.2 | `GET /plantilla` y `POST /liquidar` (persistencia de totales, sin guardar la matriz). Hecho: `GET /plantilla?periodo=AAAA-MM` (Excel del mes) y `POST /liquidar` (multipart: archivo, periodo, CU, Cvm, % contribución y % AP). Valida el mes (de enero de 2022 al mes en curso, hora de Colombia) y la tarifa; exige frontera (409); errores de lectura con su lista (422); precios de la copia o de XM (503 si no hay, aviso si se usó la copia porque XM no respondió); guarda solo totales con `BaseAgpe.guardar_liquidacion` y responde resultado, desglose y origen de precios. Migración `20261217204638`: columna `precios_cargados_en` en `liquidaciones`; pgTAP ajustado (34 pruebas en verde). Probado con precios reales de noviembre e inserción real en transacción revertida. 24 pruebas nuevas | hecho |
-| 4.3 | Límites: tamaño de archivo, tipo, filas, liquidaciones por hora y usuario | pendiente |
-| 4.4 | Despliegue en preview de Vercel: tamaño del paquete y arranque en frío (decide Vercel vs. Cloud Run) | pendiente |
+| 4.3 | Límites: tamaño de archivo, tipo, filas, liquidaciones por hora y usuario. Hecho: los POST sin `Content-Length` se rechazan (411) y los de más de 1 MB + 64 KB se cortan antes de leer el cuerpo (413); el archivo se lee con tope de 1 MB (413). Tipo, filas y archivos comprimidos maliciosos ya los valida `leer_matriz` (firma .xlsx, 70 filas de datos, 300 entradas y 20 MB descomprimidos). Máximo 10 liquidaciones guardadas por usuario en una hora móvil, contadas en `agpe.liquidaciones` (sirve igual en serverless): 429 con `Retry-After` y mensaje en minutos, sin consultar XM. 8 pruebas nuevas | hecho |
+| 4.4 | Despliegue en preview de Vercel: tamaño del paquete y arranque en frío (decide Vercel vs. Cloud Run). Preparado: `api/agpe.py` (agrega `agpe/src` al path y expone la `app`), `requirements.txt` en la raíz exportado de `agpe/uv.lock` (sin dependencias de desarrollo; una prueba avisa si se desincroniza), `.python-version` 3.12 y, en `vercel.ts`, el rewrite `/api/agpe/(.*)` antes del de la SPA más `maxDuration` 60 s y exclusión de lo que no es de la API. Sin `pyproject.toml` en la raíz, para que Vercel no cambie el framework de la web. Probado en un entorno limpio solo con `requirements.txt` (`/salud` 200; dependencias ≈128 MB, bajo el límite de 500 MB). Falta: medir en el preview real tamaño, arranque en frío y una liquidación con sesión | en curso |
 
 ### Fase 5 — Front: flujo completo · `pendiente`
 
@@ -430,7 +430,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | `vercel.ts` (CSP) | `https://challenges.cloudflare.com` en `script-src` y `frame-src` para Turnstile (aprobado por Andrés) | hecho (2.5) |
 | `src/components/Turnstile/`, `src/pages/Admin/AdminLoginPage.tsx` | Widget de CAPTCHA compartido; el login del admin envía el token, porque Supabase lo exige en todo el proyecto (aprobado por Andrés) | hecho (2.5) |
 | `vercel.ts` | Rewrite `/api/agpe/(.*)` antes del fallback SPA y configuración de la función Python (la CSP ya permite el Supabase de la web) | 4.4 |
-| `pyproject.toml` / `requirements.txt` en la raíz | Solo si Vercel lo exige para la función Python | 4.4 |
+| `requirements.txt` y `.python-version` en la raíz; `api/agpe.py` | Dependencias y punto de entrada de la función Python (sin `pyproject.toml` en la raíz) | 4.4 |
 | `.github/workflows/` | `agpe-python.yml` (pytest + ruff). Ya no hay cron de XM (D-023) | 4 |
 | `.env.example` | Variables nuevas (ver abajo) | cada fase |
 | `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` al sitemap y quizá un enlace en el header | 7 |

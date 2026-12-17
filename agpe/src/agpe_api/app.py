@@ -33,7 +33,17 @@ from agpe_api.autenticacion import (
 )
 from agpe_api.datos import BaseAgpe, Datos, Frontera, fila_liquidacion
 from agpe_api.errores import ErrorApi
-from agpe_api.liquidacion import ObtenerPrecios, calcular, leer_periodo, leer_tarifa
+from agpe_api.liquidacion import (
+    MAX_BYTES_PETICION,
+    MENSAJE_ARCHIVO_GRANDE,
+    VENTANA_LIMITE,
+    ObtenerPrecios,
+    calcular,
+    leer_archivo,
+    leer_periodo,
+    leer_tarifa,
+    revisar_limite,
+)
 from agpe_core import MOTOR_VERSION, desglose, generar_plantilla
 from agpe_xm.almacen import ErrorAlmacen
 from agpe_xm.cliente import ClienteXM
@@ -100,7 +110,9 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
 
     @app.exception_handler(ErrorApi)
     async def _error_api(_: Request, error: ErrorApi):
-        cabeceras = {"WWW-Authenticate": "Bearer"} if error.estado == 401 else {}
+        cabeceras = dict(error.cabeceras)
+        if error.estado == 401:
+            cabeceras["WWW-Authenticate"] = "Bearer"
         return _error(error.estado, error.codigo, error.mensaje, error.detalle, **cabeceras)
 
     @app.exception_handler(RequestValidationError)
@@ -118,7 +130,17 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def _sin_cache(request: Request, siguiente):
-        respuesta = await siguiente(request)
+        if request.method == "POST":
+            # Antes de leer el cuerpo: sin tamaño declarado o con uno excesivo, no se procesa.
+            largo = request.headers.get("content-length", "")
+            if not largo.isdigit():
+                respuesta = _error(411, "sin_tamano", "La petición no indica su tamaño.")
+            elif int(largo) > MAX_BYTES_PETICION:
+                respuesta = _error(413, "archivo_grande", MENSAJE_ARCHIVO_GRANDE)
+            else:
+                respuesta = await siguiente(request)
+        else:
+            respuesta = await siguiente(request)
         # Respuestas con datos del usuario: que ningún proxy ni navegador las guarde.
         respuesta.headers.setdefault("Cache-Control", "no-store")
         return respuesta
@@ -208,9 +230,14 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
         frontera = frontera_de(ctx, usuario)
         if frontera is None:
             raise ErrorApi(409, "sin_frontera", "Primero registra tu frontera.")
+        try:
+            recientes = ctx.datos.liquidaciones_desde(usuario.id, ahora - VENTANA_LIMITE)
+        except ErrorAlmacen as error:
+            raise _base_caida(error, "No pudimos leer tus datos. Inténtalo de nuevo.") from error
+        revisar_limite(recientes, ahora)
 
         liquidacion = calcular(
-            archivo.file.read(),
+            leer_archivo(archivo.file),
             mes,
             tarifa,
             obtener_precios=ctx.obtener_precios,

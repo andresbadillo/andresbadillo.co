@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from uuid import UUID, uuid4
 
@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
-from agpe_api import Contexto, crear_app
+from agpe_api import Contexto, ErrorApi, crear_app
 from agpe_api.ajustes import Ajustes, ErrorConfiguracion
 from agpe_api.autenticacion import (
     ErrorAutenticacion,
@@ -190,12 +190,28 @@ CARGADOS = datetime(2026, 12, 10, 15, 0, tzinfo=UTC)
 
 
 class DatosFalsos:
-    def __init__(self, frontera: Frontera | None = None, falla: bool = False, falla_guardar=False):
+    def __init__(
+        self,
+        frontera: Frontera | None = None,
+        falla: bool = False,
+        falla_guardar=False,
+        recientes: list[datetime] | None = None,
+        falla_conteo=False,
+    ):
         self.frontera = frontera
         self.falla = falla
         self.falla_guardar = falla_guardar
+        self.recientes = recientes or []
+        self.falla_conteo = falla_conteo
         self.consultas: list[UUID] = []
         self.guardadas: list[dict] = []
+        self.ventanas: list[datetime] = []
+
+    def liquidaciones_desde(self, usuario_id, desde):
+        self.ventanas.append(desde)
+        if self.falla_conteo:
+            raise ErrorAlmacen("caída")
+        return self.recientes
 
     def frontera_de(self, usuario_id):
         self.consultas.append(usuario_id)
@@ -541,3 +557,91 @@ def test_fila_liquidacion_tiene_las_columnas_de_la_tabla():
     }  # fmt: skip
     assert set(datos.guardadas[0]) == columnas
     assert fila_liquidacion is not None
+
+
+# -- límites (4.3) ---------------------------------------------------------------------------
+
+
+def hace(minutos: float) -> datetime:
+    return AHORA - timedelta(minutes=minutos)
+
+
+def test_con_cupo_en_la_hora_se_liquida_y_se_mira_la_ultima_hora():
+    datos = DatosFalsos(frontera=FRONTERA, recientes=[hace(50 - i) for i in range(9)])
+    assert liquidar(cliente(datos)).status_code == 200
+    assert datos.ventanas == [AHORA - timedelta(hours=1)]
+
+
+def test_al_llegar_al_limite_responde_429_con_retry_after():
+    # 10 en la última hora; la más antigua salió hace 50 min: hay cupo en 10 min.
+    datos = DatosFalsos(frontera=FRONTERA, recientes=[hace(50 - i) for i in range(10)])
+    precios = PreciosFalsos()
+    respuesta = liquidar(cliente(datos, precios=precios))
+    assert respuesta.status_code == 429
+    error = respuesta.json()["error"]
+    assert error["codigo"] == "demasiadas_liquidaciones"
+    assert "10 minutos" in error["mensaje"]
+    assert respuesta.headers["retry-after"] == "600"
+    assert precios.pedidos == [] and datos.guardadas == []
+
+
+def test_el_cupo_se_libera_con_la_decima_mas_reciente():
+    from agpe_api.liquidacion import revisar_limite
+
+    # 12 en la hora: hay cupo cuando la 3.ª más antigua (hace 40 min) salga, en 20 min.
+    recientes = [hace(m) for m in (55, 50, 40, 30, 20, 10, 8, 6, 4, 3, 2, 1)]
+    with pytest.raises(ErrorApi) as error:
+        revisar_limite(recientes, AHORA)
+    assert error.value.cabeceras == {"Retry-After": "1200"}
+    # Nunca menos de un minuto, y en singular.
+    with pytest.raises(ErrorApi) as error:
+        revisar_limite([hace(59.99)] * 10, AHORA)
+    assert error.value.cabeceras == {"Retry-After": "60"}
+    assert "1 minuto." in error.value.mensaje
+
+
+def test_si_no_se_puede_contar_responde_503():
+    respuesta = liquidar(cliente(DatosFalsos(frontera=FRONTERA, falla_conteo=True)))
+    assert respuesta.status_code == 503
+    assert respuesta.json()["error"]["codigo"] == "base_no_disponible"
+
+
+def test_archivo_de_mas_de_1_mb_se_rechaza_sin_leerlo_entero():
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos), archivo=b"PK\x03\x04" + b"0" * 1_000_000)
+    assert respuesta.status_code == 413
+    assert respuesta.json()["error"]["codigo"] == "archivo_grande"
+    assert datos.guardadas == []
+
+
+def test_peticion_muy_grande_se_corta_antes_de_procesarla():
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos), archivo=b"0" * 2_000_000)
+    assert respuesta.status_code == 413
+    assert respuesta.headers["cache-control"] == "no-store"
+    assert datos.consultas == []  # ni siquiera se consultó la frontera
+
+
+def test_post_sin_tamano_declarado_responde_411():
+    def trozos():
+        yield b"--x\r\n"
+
+    respuesta = cliente().post(
+        "/api/agpe/liquidar",
+        content=trozos(),
+        headers={**con_sesion(), "Content-Type": "multipart/form-data; boundary=x"},
+    )
+    assert respuesta.status_code == 411
+    assert respuesta.json()["error"]["codigo"] == "sin_tamano"
+
+
+def test_liquidaciones_desde_filtra_por_usuario_y_fecha():
+    rest = RESTFalso((200, b'[{"creado_en": "2026-12-17T16:10:00+00:00"}]'))
+    usuario_id = uuid4()
+    fechas = BaseAgpe(URL, CLAVE, rest).liquidaciones_desde(usuario_id, hace(60))
+    assert fechas == [datetime(2026, 12, 17, 16, 10, tzinfo=UTC)]
+    metodo, url, _ = rest.pedidos[0]
+    assert metodo == "GET"
+    assert f"usuario_id=eq.{usuario_id}" in url
+    assert "creado_en=gte.2026-12-17T16%3A00%3A00%2B00%3A00" in url
+    assert "order=creado_en.asc" in url

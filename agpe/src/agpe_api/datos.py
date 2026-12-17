@@ -42,6 +42,7 @@ class Datos(Almacen, Protocol):
 
     def frontera_de(self, usuario_id: UUID) -> Frontera | None: ...
     def guardar_liquidacion(self, fila: dict) -> int: ...
+    def liquidaciones_desde(self, usuario_id: UUID, desde: datetime) -> list[datetime]: ...
 
 
 class BaseAgpe(SupabaseREST):
@@ -64,6 +65,21 @@ class BaseAgpe(SupabaseREST):
         if not creadas:
             raise ErrorAlmacen("Supabase no devolvió el id de la liquidación.")
         return int(creadas[0]["id"])
+
+    def liquidaciones_desde(self, usuario_id: UUID, desde: datetime) -> list[datetime]:
+        """Cuándo se crearon las liquidaciones del usuario desde ``desde``, en orden (máx. 100)."""
+        filas = self._pedir(
+            "GET",
+            "liquidaciones",
+            [
+                ("select", "creado_en"),
+                ("usuario_id", f"eq.{usuario_id}"),
+                ("creado_en", f"gte.{desde.isoformat()}"),
+                ("order", "creado_en.asc"),
+                ("limit", "100"),
+            ],
+        )
+        return [datetime.fromisoformat(fila["creado_en"]) for fila in filas or []]
 
 
 def fila_liquidacion(

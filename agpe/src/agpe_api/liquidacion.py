@@ -10,7 +10,8 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from typing import BinaryIO
 
 from pydantic import ValidationError
 
@@ -26,6 +27,7 @@ from agpe_core import (
     leer_matriz,
     liquidar,
 )
+from agpe_core.lectura import MAX_BYTES_ARCHIVO
 from agpe_xm import politica
 from agpe_xm.servicio import Origen, PreciosNoDisponibles, ResultadoPrecios
 
@@ -33,6 +35,40 @@ PERIODO_MINIMO = date(2022, 1, 1)
 """Primer mes que se liquida: la Res. CREG 174 de 2021 rige desde finales de 2021."""
 
 ObtenerPrecios = Callable[[Periodo, datetime], ResultadoPrecios]
+
+LIQUIDACIONES_POR_HORA = 10
+"""Liquidaciones guardadas por usuario en una hora móvil. Cada una puede consultar XM."""
+VENTANA_LIMITE = timedelta(hours=1)
+
+MAX_BYTES_PETICION = MAX_BYTES_ARCHIVO + 64_000
+"""Tope de la petición completa: el archivo más los campos del formulario y el multipart."""
+
+MENSAJE_ARCHIVO_GRANDE = "El archivo pesa más de 1 MB. Usa la plantilla del mes."
+
+
+def leer_archivo(archivo: BinaryIO) -> bytes:
+    """Lee a lo sumo 1 MB (+1 byte para detectar el exceso): nunca carga en memoria más."""
+    contenido = archivo.read(MAX_BYTES_ARCHIVO + 1)
+    if len(contenido) > MAX_BYTES_ARCHIVO:
+        raise ErrorApi(413, "archivo_grande", MENSAJE_ARCHIVO_GRANDE)
+    return contenido
+
+
+def revisar_limite(recientes: list[datetime], ahora: datetime) -> None:
+    """``recientes``: creación de las liquidaciones del usuario en la última hora, en orden."""
+    if len(recientes) < LIQUIDACIONES_POR_HORA:
+        return
+    # Hay cupo otra vez cuando la que ocupa el último lugar permitido sale de la ventana.
+    libre_en = recientes[-LIQUIDACIONES_POR_HORA] + VENTANA_LIMITE
+    segundos = max(60, math.ceil((libre_en - ahora).total_seconds()))
+    minutos = math.ceil(segundos / 60)
+    raise ErrorApi(
+        429,
+        "demasiadas_liquidaciones",
+        f"Hiciste {LIQUIDACIONES_POR_HORA} liquidaciones en la última hora. "
+        f"Vuelve a intentarlo en {minutos} minuto{'' if minutos == 1 else 's'}.",
+        cabeceras={"Retry-After": str(segundos)},
+    )
 
 
 @dataclass(frozen=True)
