@@ -3,6 +3,7 @@
 Paquete puro: sin interfaz ni red. Energía en kWh y precios en COP/kWh.
 """
 
+from agpe_core.calculo import ModoNoDisponible, desglose, liquidar
 from agpe_core.config import Asignacion, Configuracion, Modo, ReglaTope
 from agpe_core.lectura import ErrorValidacion, ResultadoLectura, leer_matriz
 from agpe_core.plantilla import generar_plantilla
@@ -17,8 +18,7 @@ from agpe_core.tipos import (
     Tarifa,
     TopeEscasez,
 )
-
-MOTOR_VERSION = "0.1.0"
+from agpe_core.version import MOTOR_VERSION
 
 __all__ = [
     "MOTOR_VERSION",
@@ -28,6 +28,7 @@ __all__ = [
     "ErrorValidacion",
     "MatrizEnergia",
     "Modo",
+    "ModoNoDisponible",
     "Parametros",
     "Periodo",
     "PreciosBolsa",
@@ -37,6 +38,8 @@ __all__ = [
     "ResultadoLiquidacion",
     "Tarifa",
     "TopeEscasez",
+    "desglose",
     "generar_plantilla",
     "leer_matriz",
+    "liquidar",
 ]

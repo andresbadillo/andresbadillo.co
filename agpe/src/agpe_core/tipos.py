@@ -220,6 +220,8 @@ class ResultadoLiquidacion(BaseModel):
     cvm: float
     contrib_pct: float
     ap_pct: float
+    mcm: float | None = None
+    """MCm usado (COP/kWh), solo en modo ``mcm``."""
 
     energia_neta_cu: float
     """(Exc1 − Imp) · CU, en COP."""
@@ -235,11 +237,13 @@ class ResultadoLiquidacion(BaseModel):
     """−VE + contribución + AP. Negativo = saldo a favor del usuario."""
 
     hora_corte: datetime | None = None
-    """Inicio de la hora hx en que la exportación acumulada alcanza la importación."""
+    """Inicio de la primera hora con Exc2 (la hora hx del Anexo 4). ``None`` si Exp ≤ Imp."""
     horas_con_tope: int = 0
     horas_sin_precio: list[datetime] = Field(default_factory=list)
     dias_faltantes: list[date] = Field(default_factory=list)
     provisional: bool = False
     """Hay horas con Exc2 sin precio: el valor de Exc2 está incompleto."""
+    preliminar: bool = False
+    """Precios cargados antes del día 8 del mes siguiente: aún no son los definitivos (TXF)."""
     avisos: list[Aviso] = Field(default_factory=list)
     motor_version: str

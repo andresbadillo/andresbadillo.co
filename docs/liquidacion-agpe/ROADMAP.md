@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fase 0 aprobada. Fase 1 en curso (subfases 1.1, 1.2 y 1.5 hechas; sigue 1.3).
+**Estado actual:** Fase 0 aprobada. Fase 1 en curso (subfases 1.1, 1.2, 1.3 y 1.5 hechas; sigue 1.4).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -227,7 +227,7 @@ si PB_h >  PEa_d: Pvalor_h = min(PB_h, PTB_h)   # si XM no publicó PTB_h: min(P
 - Diferencia con la fórmula del planteamiento inicial (`min(PB_h, tope_m)` siempre): esa lectura recortaría también horas entre `PEp` y `PEa`. La definición de `Pbolsa` del Anexo 4 dice «siempre y cuando no supere el precio de escasez ponderado», lo que admite esa lectura. Por eso queda como opción `tope = "ponderado_siempre"`, no como valor por defecto. **Pendiente de tu confirmación (P-8).**
 - Los precios de escasez son **diarios** en XM y pueden cambiar dentro del mes, así que el tope se aplica con el valor del día de cada hora (D-008).
 
-**Modo `mcm` (desactivado por bandera).** `Valor_Exc2 = Exc2 · MCm_m` en COP/kWh, con el mismo tope comparando `MCm` contra el precio de escasez de activación. Queda por confirmar en la Fase 1 qué MC se usa (`MC_m` o `MC_{m−1}`) según el art. 6 de la Res. 119 de 2007.
+**Modo `mcm` (desactivado por bandera).** `Valor_Exc2 = Σ exc2_h · P_h` con `P_h` = MCm del mes y el mismo tope hora a hora contra el precio de escasez del día. Como el precio de transacción es propio de la bolsa, en este modo el tope usa el escasez ponderado. Queda por confirmar en la Fase 1 qué MC se usa (`MC_m` o `MC_{m−1}`) según el art. 6 de la Res. 119 de 2007.
 
 ### 3.3 Fórmula del motor
 
@@ -340,7 +340,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 |---|---|---|
 | 1.1 | Estructura `agpe/` con uv, tipos Pydantic (`Matriz`, `PreciosBolsa`, `TopeEscasez`, `Tarifa`, `Parametros`, `ResultadoLiquidacion`) y configuración (`modo`, `asignacion`, `tope`, bandera de `mcm`) | hecho |
 | 1.2 | Lectura y validación de la matriz con mensajes claros (`agpe_core.lectura.leer_matriz`) | hecho |
-| 1.3 | Cálculo: Exc1/Exc2 horario vectorizado, valoración con tope, VE, contribución, AP y total; modo `mcm` | pendiente |
+| 1.3 | Cálculo: Exc1/Exc2 horario vectorizado, valoración con tope, VE, contribución, AP y total; modo `mcm` (`agpe_core.calculo.liquidar` y `desglose`) | hecho |
 | 1.4 | Pruebas: Imp = 0, Exp = 0, Exp = Imp, corte a mitad de hora, días faltantes, precios sobre y bajo el tope, horas sin PTB, `mcm`, contribución y AP en 0 % y 20 %, porcentajes fuera de rango y **un caso completo calculado a mano y documentado** | pendiente |
 | 1.5 | Generación de la plantilla Excel tipada del mes (bytes en memoria) — se adelantó y se hizo junto con 1.2 | hecho |
 
@@ -468,6 +468,7 @@ AGPE_HABILITAR_MCM=false
 | D-019 | 2026-12-17 | Python 3.12 como versión fijada (`agpe/.python-version`), compatible con el runtime de Vercel. Tipos con Pydantic v2; matrices y precios como arreglos numpy de forma (días, 24). | aprobada (1.1) |
 | D-020 | 2026-12-17 | Plantilla Excel general (versión 2): marca personal sin foto, año y mes editables, primero todo el mes de importada y luego todo el de entregada, rangos de pegado desbloqueados y el resto protegido, columna REVISIÓN. El lector reconoce la plantilla por una marca oculta y la lee por posición; también acepta un formato libre con encabezados. Se adelantó la subfase 1.5 y se hizo con 1.2. `defusedxml` para leer el XML de forma segura. | aprobada |
 | D-021 | 2026-12-17 | Decimales: las celdas numéricas no son ambiguas; en celdas de texto se aceptan formas inequívocas y se rechazan `1.234` / `1,234` (ver §3.5). | aprobada |
+| D-022 | 2026-12-17 | Cálculo (1.3): `liquidar(matriz, precios_bolsa, tope_escasez, tarifa, params, modo, *, mcm, config, fecha_precios)`. Horas con Exc2 sin precio de bolsa se valoran en $0, se listan y el resultado queda «provisional» (propuesta de P-7). Si falta el precio de escasez que decide el tope, se usa el precio sin tope con aviso `tope_sin_dato`. `hora_corte` = inicio de la primera hora con Exc2. «Preliminar» se decide con `fecha_precios` (fecha de carga de los precios) frente al día 8 del mes siguiente. Sin redondeos intermedios; `desglose()` redondea (kWh a 4, COP a 2). `modo=mcm` lanza `ModoNoDisponible` si la bandera está apagada. | aprobada (1.3) |
 
 ---
 
