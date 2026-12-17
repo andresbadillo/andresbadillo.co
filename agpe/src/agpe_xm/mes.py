@@ -62,10 +62,10 @@ class PreciosMes:
     def activacion(self) -> np.ndarray:
         """Precio de escasez de activación por día (D-025).
 
-        Usa ``PrecEscaAct`` de XM. Los días sin ese dato (XM lo publica desde may-2026) lo
-        derivan como el mayor entre ``PrecEsca`` (Res. 071), ``PrecEscaMarg`` y ``PrecEscaInf``,
-        que es su definición en la Res. CREG 101 097 de 2026. Con datos de may a nov-2026 la
-        derivación coincide con XM todos los días.
+        Usa ``PrecEscaAct`` de XM. Los días sin ese dato (XM no lo publicó de mar-2025 a
+        abr-2026) lo derivan como el mayor entre ``PrecEsca`` (Res. 071), ``PrecEscaMarg`` y
+        ``PrecEscaInf``. Donde XM sí lo publica, la derivación coincide todos los días: antes del
+        vacío con la Res. 140 de 2017 (sin inferior) y después con la Res. 101 097 de 2026.
         """
         derivada = np.fmax(
             np.fmax(self.diarios["escasez_071"], self.diarios["marginal"]),

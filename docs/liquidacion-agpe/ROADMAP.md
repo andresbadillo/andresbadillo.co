@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0, 1 y 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`, carga inicial corrida el 2026-12-17; 221 pruebas). Fase 2: 2.1–2.4 hechas; sigue 2.5 (login). Abierta P-12 (tope antes de may-2026).
+**Estado actual:** Fases 0, 1 y 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`, carga inicial corrida el 2026-12-17; 221 pruebas). Fase 2: 2.1–2.4 hechas; sigue 2.5 (login). P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -174,7 +174,7 @@ Métricas verificadas en el catálogo de XM (`ListadoMetricas`) y con datos real
 |---|---|---|---|---|---|
 | Precio de bolsa nacional | `PrecBolsNaci` | Sistema | horaria (`Hour01..Hour24`) | COP/kWh | ok, retraso 2–3 días |
 | Precio de transacción en bolsa | `PrecTransBolsa` | Sistema | horaria | COP/kWh | trae horas sueltas, no todo el mes; casi siempre igual al precio de bolsa. En las horas con `PB > PEa` vale el precio de escasez ponderado (12 horas en nov-2026). El motor solo lo usa en esas horas |
-| Precio de escasez de activación | `PrecEscaAct` | Sistema | **diaria** | COP/kWh | 1.426,56 (nov-2026). **XM lo publica desde may-2026**; antes se deriva (D-025) |
+| Precio de escasez de activación | `PrecEscaAct` | Sistema | **diaria** | COP/kWh | 1.426,56 (nov-2026). XM lo publica hasta feb-2025 y desde may-2026; **falta de mar-2025 a abr-2026** y se deriva (D-025) |
 | Precio de escasez ponderado | `PrecEscaPon` | Sistema | **diaria** | COP/kWh | 1.058,21 (nov-2026) |
 | Precio de escasez (Res. 071/2006) | `PrecEsca` | Sistema | diaria | COP/kWh | trazabilidad |
 | Precio marginal de escasez | `PrecEscaMarg` | Sistema | diaria | COP/kWh | trazabilidad |
@@ -480,7 +480,7 @@ AGPE_HABILITAR_MCM=false
 | D-022 | 2026-12-17 | Cálculo (1.3): `liquidar(matriz, precios_bolsa, tope_escasez, tarifa, params, modo, *, mcm, config, fecha_precios)`. Horas con Exc2 sin precio de bolsa se valoran en $0, se listan y el resultado queda «provisional» (propuesta de P-7). Si falta el precio de escasez que decide el tope, se usa el precio sin tope con aviso `tope_sin_dato`. `hora_corte` = inicio de la primera hora con Exc2. «Preliminar» se decide con `fecha_precios` (fecha de carga de los precios) frente al día 8 del mes siguiente. Sin redondeos intermedios; `desglose()` redondea (kWh a 4, COP a 2). `modo=mcm` lanza `ModoNoDisponible` si la bandera está apagada. | aprobada (1.3) |
 | D-023 | 2026-12-17 | Precios de XM sin job programado: carga inicial de 12 meses y luego bajo demanda desde la API (regla del día 8 para el mes anterior). Ventana móvil de 12 meses cerrados más el mes en curso; **el mes 13 se borra**, aunque tenga liquidaciones (decisión de Andrés). Fuera de la ventana se consulta a XM sin guardar. Cada liquidación guarda `precios_cargados_en`. | aprobada |
 | D-024 | 2026-12-17 | Microsoft: app multiinquilino en el directorio personal de Andrés, sin editor verificado. Las cuentas personales entran; muchas cuentas de empresa quedarán bloqueadas hasta verificar el editor (programa de socios de Microsoft), que queda como mejora futura. El secreto vence el 2028-12-16 (renovar en nov-2028). Google queda en estado Prueba hasta 2.5. | aprobada |
-| D-025 | 2026-12-17 | XM publica `PrecEscaAct` solo desde may-2026. Si falta, el tope usa `max(PrecEsca, PrecEscaMarg, PrecEscaInf)`, la definición de la Res. 101 097 de 2026. Coincide con XM todos los días de may a nov-2026; en abr-2026 marca 5 horas, las mismas en que XM publicó un precio de transacción menor que el de bolsa. Se guardan los datos crudos; la derivación ocurre al liquidar. | propuesta, ver P-12 |
+| D-025 | 2026-12-17 | Si falta `PrecEscaAct`, el tope usa `max(PrecEsca, PrecEscaMarg, PrecEscaInf)`. XM no lo publicó de mar-2025 a abr-2026 (mes en que empezó a publicar `PrecEscaInf`), pero sí antes y después: de ene-2024 a feb-2025 es igual a `max(PrecEsca, PrecEscaMarg)` (Res. 140 de 2017) y de may a nov-2026 a `max` de los tres (Res. 101 097), todos los días. En el vacío, el inferior queda siempre al menos 494 COP/kWh por debajo, así que las dos definiciones dan lo mismo. Efecto en la ventana: 1 hora en mar-2026 y 5 en abr-2026. Se guardan los datos crudos; la derivación ocurre al liquidar. | **aprobada por Andrés** |
 
 ---
 
@@ -490,11 +490,10 @@ AGPE_HABILITAR_MCM=false
 |---|---|---|
 | P-7 | Si faltan precios de bolsa (mes en curso), ¿bloquear o permitir con aviso? | Permitir con aviso y marcar «provisional». |
 | P-9 | Llave Bre-B y QR: los pones tú en `public/liquidacionagpe/`. | Marcador hasta tenerlos. |
-| P-12 | Meses antes de may-2026 (dic-2025 a abr-2026 en la ventana): ¿aplica el tope con la activación derivada (D-025), o la regla vigente entonces era otra? En dic-2025 ninguna hora supera la activación derivada; en abr-2026, 5 horas. | No bloquea la carga. Afecta solo liquidaciones de esos meses. |
 | P-11 | Modo `mcm`: ¿se usa el MC del mes liquidado o el del mes anterior (art. 6 de la Res. 119 de 2007)? | No bloquea: el modo está apagado. Se resuelve antes de encender la bandera. |
 | P-10 | Recibir correo en `@andresbadillo.co` (reenvío de `contacto@`/`liquidacion@` con ImprovMX o similar). Enviar ya funciona: remitente `liquidacion@andresbadillo.co` (2.4). | No bloquea. |
 
-Resueltas el 2026-12-17: P-1 (D-014), P-2 (D-002), P-3 (D-016), P-4 (D-004), P-5 (D-003), P-6 (D-015), P-8 (D-007).
+Resueltas el 2026-12-17: P-1 (D-014), P-2 (D-002), P-3 (D-016), P-4 (D-004), P-5 (D-003), P-6 (D-015), P-8 (D-007), P-12 (D-025).
 
 ---
 
