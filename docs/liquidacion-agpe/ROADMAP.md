@@ -1,0 +1,451 @@
+# Liquidación AGPE — Roadmap
+
+Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
+
+**Estado actual:** Fase 0 hecha, **esperando aprobación** para empezar la Fase 1.
+**Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
+**Última actualización:** 2026-12-17.
+
+---
+
+## Cómo retomar (para cualquier agente)
+
+1. Lee este archivo completo, luego `DESIGN.md` (sistema de diseño) y `README.md`.
+2. Mira `git log --oneline feature/liquidacion-agpe` y busca en las tablas de fases la primera subfase que no esté `hecho`.
+3. Reglas obligatorias:
+   - Trabaja solo en `feature/liquidacion-agpe`. Nunca hagas merge a `master`.
+   - Un commit por subfase, en español, estilo Conventional Commits: `feat(agpe): …`, `fix(agpe): …`, `test(agpe): …`, `docs(agpe): …`. Actualiza este archivo en el mismo commit.
+   - Push de la rama al cerrar cada fase.
+   - Pregunta antes de: crear o pagar servicios externos, crear infraestructura, cambiar el sistema de diseño o tocar algo fuera de `/liquidacionagpe` y sus archivos de soporte (ver [Cambios fuera del alcance](#cambios-fuera-de-liquidacionagpe-que-necesitan-aprobación)).
+   - Secretos solo en `.env.local` (ignorado por git). `.env.example` se mantiene al día.
+   - Solo tokens y componentes de `DESIGN.md`. Nada de estilos nuevos.
+   - La app anterior en Streamlit (`andresbadillo/liquidacion_agpe_app`) es solo referencia de lógica. No se copia código ni marcas, logos, colores o configuración de terceros.
+
+---
+
+## 1. Reconocimiento del repo (Fase 0)
+
+| Pieza | Lo que hay hoy |
+|---|---|
+| Stack | SPA con Vite 8, React 18 y TypeScript estricto. Alias `@/` → `src/`. |
+| Routing | `react-router-dom` 7 con `<Routes>` declarativas en `src/router.tsx`. El admin se carga con `lazy()` en su propio chunk. Rewrite SPA `/(.*) → /index.html` en `vercel.ts`. |
+| Estilos | SCSS modules + tokens CSS (`src/styles/theme.scss`, `tokens.scss`, `_breakpoints.scss`), Inter y JetBrains Mono locales, tema claro/oscuro. Controles de formulario compartidos en `src/styles/formControls.module.scss`. Reglas en `DESIGN.md`. |
+| Estado y datos | Contextos React (`AuthContext`, `PostsContext`, `ProjectsContext`). Cliente Supabase único en `src/lib/supabaseClient.ts` con `detectSessionInUrl: false`. |
+| i18n | `LocaleProvider` detecta el idioma del navegador (es/en). |
+| Auth actual | Supabase Auth solo para el admin del blog: correo + contraseña, **registro público deshabilitado** (`enable_signup = false`) y escritura por RLS con `app_metadata.role = "admin"`. |
+| Base de datos | Supabase (Postgres 17). Migraciones en `supabase/migrations/`, prueba de RLS en `supabase/tests/posts_rls.sql`. |
+| Funciones de servidor | Vercel Functions en `api/` (TypeScript). `api/contact.ts` envía correo con **Resend** por su API HTTP. |
+| Hosting y despliegue | Vercel (`vercel.ts` con `@vercel/config`). CSP estricta: `connect-src 'self' <origen de Supabase>`, `script-src 'self'`, `img-src 'self' data:`. Vercel Analytics y Speed Insights. Despliega desde `origin/master`; cada rama tiene preview. |
+| CI | GitHub Actions `security.yml`: `npm run verify` (generados, typecheck, lint, vitest, build, audit) en cada push y PR. |
+| Pruebas | Vitest en el front. No hay Python en el repo. |
+| Repo | Público en GitHub. Todo lo que se suba aquí es visible. |
+
+---
+
+## 2. Arquitectura propuesta
+
+```mermaid
+flowchart LR
+  U[Usuario] -->|SPA /liquidacionagpe/*| W[Web en Vercel\nReact + Vite]
+  W -->|Auth: OTP, Google, Microsoft\nlectura con RLS| S[(Supabase AGPE\nAuth + Postgres)]
+  W -->|POST /api/agpe/liquidar\nJWT de Supabase| A[API FastAPI\nVercel Python Function]
+  A -->|agpe_core| A
+  A -->|lee precios, frontera\nescribe totales| S
+  A -->|PDF adjunto| R[Resend]
+  S -->|SMTP de Auth| R
+  G[GitHub Actions\ncron diario] -->|API REST de XM| X[(XM servapibi)]
+  G -->|upsert con service role| S
+```
+
+### 2.1 Front (en la web actual)
+
+- Todo bajo `src/features/liquidacionagpe/` (páginas, componentes, hooks, cliente de datos y estilos en SCSS modules con tokens).
+- Una sola entrada en `src/router.tsx`: `/liquidacionagpe/*` con `lazy()`, igual que el admin. Quien visita el portafolio no descarga la herramienta.
+- Rutas internas:
+
+| Ruta | Pantalla | Requiere |
+|---|---|---|
+| `/liquidacionagpe` | Landing: qué hace, ejemplo de resultado, «Liquidar mi energía», enlace a metodología | — |
+| `/liquidacionagpe/ingresar` | Login: correo (código OTP), Google, Microsoft | — |
+| `/liquidacionagpe/auth/callback` | Intercambio PKCE del código OAuth / enlace mágico | — |
+| `/liquidacionagpe/consentimiento` | Dos casillas separadas (solo la primera vez o si cambia la versión de la política) | sesión |
+| `/liquidacionagpe/registro` | Registro de la frontera con filtros ≤ 100 kW y precio pactado | sesión + consentimiento |
+| `/liquidacionagpe/panel` | Datos de la frontera, historial, «Nueva liquidación» | frontera |
+| `/liquidacionagpe/nueva` | Mes, plantilla, carga, CU y Cvm,i,j, contribución y AP, validaciones | frontera |
+| `/liquidacionagpe/resultado/:id` | Desglose, PDF, aviso de correo y, después, el bloque Bre-B | frontera |
+| `/liquidacionagpe/metodologia` | Fórmulas, fuentes de datos, supuestos | — |
+| `/liquidacionagpe/politica-datos` | Política de tratamiento (provisional, «pendiente de revisión legal») | — |
+
+- Un guardián (`AgpeRoute`) encadena: sesión → consentimiento vigente → frontera registrada.
+- Cliente Supabase **propio de la herramienta** (`flowType: 'pkce'`, `detectSessionInUrl` activo solo en el callback y `storageKey` distinto). No se toca `src/lib/supabaseClient.ts` ni el `AuthContext` del admin.
+- La herramienta va solo en español (aplica regulación colombiana). Header y footer del sitio siguen con su i18n.
+
+### 2.2 Autenticación y base de datos (Supabase)
+
+**Recomendación: un proyecto de Supabase nuevo y separado, solo para AGPE** (plan gratuito).
+
+- El proyecto actual tiene el registro público apagado a propósito para proteger el admin. Abrirlo mezclaría usuarios públicos con la cuenta de administración y cambiaría ajustes que son de todo el proyecto (SMTP, proveedores, URLs de redirección, límites).
+- Separa datos personales (Ley 1581 de 2012) del contenido del blog.
+- Coste: el plan gratuito admite dos proyectos activos por organización. Un proyecto gratuito se pausa tras 7 días sin actividad; el job diario de XM lo mantiene activo.
+- Implica: crear el proyecto, añadir su origen al `connect-src` de la CSP en `vercel.ts` y nuevas variables en Vercel. **Necesita tu aprobación.**
+- Alternativa: usar el proyecto actual habilitando el registro público. Menos piezas, pero cambia la postura de seguridad del admin.
+
+Métodos de entrada (todos con Supabase Auth):
+
+1. **Correo sin contraseña**: `signInWithOtp` + `verifyOtp` con código de 6 dígitos. La plantilla del correo lleva el código y también el enlace mágico. El código funciona aunque el correo se abra en otro dispositivo. El enlace con PKCE solo funciona en el mismo navegador.
+2. **Google**: cliente OAuth en Google Cloud Console.
+3. **Microsoft**: proveedor `azure`, app registrada en Microsoft Entra como multiinquilino + cuentas personales, URL `https://login.microsoftonline.com/common`. Se añade el claim opcional `xms_edov` para que Supabase considere verificado el correo y pueda vincular identidades.
+
+Una cuenta = un correo: Supabase vincula automáticamente identidades con el mismo correo verificado. Quien entra con Google y luego con OTP al mismo correo cae en el mismo usuario.
+
+**SMTP propio obligatorio**: el servicio de correo incluido en Supabase solo envía a miembros del equipo y con un límite muy bajo. Se usa el SMTP de Resend (mismo proveedor que el formulario de contacto).
+
+### 2.3 Motor de cálculo en Python
+
+```
+agpe/                      # todo lo Python y el Supabase de la herramienta
+  pyproject.toml           # uv; Python >= 3.12
+  src/agpe_core/           # paquete puro: pandas, numpy, pydantic, openpyxl. Sin UI ni red.
+  src/agpe_api/            # FastAPI (depende de agpe_core)
+  src/agpe_xm/             # cargador de precios de XM
+  tests/                   # pytest
+  supabase/                # migraciones y pruebas RLS del proyecto AGPE (supabase --workdir agpe)
+api/agpe.py                # entrada de Vercel: expone la app ASGI de agpe_api
+```
+
+- `agpe_core.liquidar(matriz, precios_bolsa, tope_escasez, tarifa, params, modo) -> ResultadoLiquidacion`, con tipos Pydantic. Vectorizado con numpy (suma acumulada), sin `iterrows`.
+- `agpe_core.validacion` devuelve errores y avisos con mensajes claros. `agpe_core.plantilla` genera y lee el Excel; trabaja con bytes, sin disco.
+
+**Dónde alojar la API: Vercel Python Functions, en el mismo proyecto de Vercel (recomendado).**
+
+- Mismo origen (`/api/agpe/*`): sin CORS y sin abrir la CSP para la API.
+- Sin infraestructura nueva: mismo despliegue, previews por rama y variables en un solo sitio. FastAPI tiene soporte nativo.
+- Límites: paquete Python de hasta 500 MB sin comprimir (pandas + numpy + openpyxl + fpdf2 rondan 150 MB), cuerpo de petición de 4,5 MB (la matriz de un mes pesa ~20 KB) y arranque en frío de 1–3 s.
+- Riesgo a validar en la subfase 4.4: que el empaquetado Python conviva con el build de Vite. Si falla, la alternativa es **Google Cloud Run** (contenedor, escala a cero y nivel gratuito amplio, pero pide cuenta de facturación de GCP, CORS y ampliar la CSP).
+- Revisa en qué plan está el proyecto de Vercel: el plan Hobby es para uso personal no comercial.
+
+API:
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/api/agpe/plantilla?periodo=AAAA-MM` | Excel del mes: una fila por día y tipo (`kWhR`, `kWhD`), columnas `FECHA, ENERGIA, 1..24`. Requiere JWT. |
+| `POST` | `/api/agpe/liquidar` | `multipart/form-data`: archivo + periodo + CU + Cvm,i,j + contribución % + AP %. Valida JWT, lee frontera y precios, calcula, guarda totales, genera el PDF y lo envía por correo. Devuelve el resultado. |
+| `GET` | `/api/agpe/liquidaciones/{id}/pdf` | Regenera el PDF desde los totales guardados (solo el dueño). |
+
+- JWT validado contra el JWKS del proyecto (`/auth/v1/.well-known/jwks.json`), con `aud = authenticated` y el emisor del proyecto.
+- La matriz se procesa en memoria y se descarta: no se escribe a disco ni a Storage ni a logs. Solo se guardan totales y resultado.
+
+### 2.4 Correo con el PDF
+
+**Resend** (ya usado en `api/contact.ts`): API HTTP con adjuntos y SMTP para los correos de Auth.
+
+- Gratis hasta 3.000 correos/mes y **100/día**, compartidos entre códigos OTP y PDF. Alcanza para empezar; si se queda corto, el plan de pago es el siguiente paso (pregunto antes).
+- Requiere **verificar el dominio** `andresbadillo.co` en Resend (registros DNS SPF/DKIM) y elegir un remitente, por ejemplo `liquidacion@andresbadillo.co`. **Necesita tu aprobación y acceso al DNS.**
+- PDF generado en Python con **fpdf2** (Python puro y liviano, fuentes TTF Unicode). Usa Inter (licencia OFL) y los colores de los tokens del sitio.
+
+### 2.5 Carga periódica de precios de XM
+
+**GitHub Actions con cron diario** (`.github/workflows/agpe-xm.yml`), 13:00 UTC (08:00 hora Colombia), más ejecución manual con rango de fechas para cargas históricas.
+
+- Script `agpe_xm` en Python que llama **directamente la API REST de XM** (`https://servapibi.xm.com.co/{hourly|daily|monthly|lists}`, `POST` con `MetricId`, `Entity`, `StartDate`, `EndDate`, máximo 31 días por consulta en métricas horarias y diarias).
+  - No usa `pydataxm` en ejecución: la versión 0.3.19 falla en Python 3.14 (usa `nest_asyncio`) y añade dependencias pesadas. Sí se usó para verificar el catálogo de métricas.
+- Cada día recarga el mes en curso y el anterior: XM publica con 2–3 días de retraso (el 17-dic-2026 el último precio de bolsa disponible era del 14-dic) y puede revisar valores.
+- Idempotente: `upsert` por (fecha, hora), (fecha) o (mes). Guarda `fuente` (métrica de XM) y `cargado_en`.
+- Escribe con la clave secreta de Supabase guardada en *GitHub Actions secrets*. Nunca en el repo.
+- Ojo: GitHub desactiva los workflows programados de un repo público tras 60 días sin actividad. Se documenta cómo reactivarlo y el panel avisa si los precios llevan más de 5 días sin actualizarse.
+
+Métricas verificadas en el catálogo de XM (`ListadoMetricas`) y con datos reales el 2026-12-17:
+
+| Dato | `MetricId` | Entidad | Granularidad | Unidad | Observado |
+|---|---|---|---|---|---|
+| Precio de bolsa nacional | `PrecBolsNaci` | Sistema | horaria (`Hour01..Hour24`) | COP/kWh | ok, retraso 2–3 días |
+| Precio de transacción en bolsa | `PrecTransBolsa` | Sistema | horaria | COP/kWh | **solo trae las horas con escasez activada** (12 horas en nov-2026, todas = precio de escasez ponderado) |
+| Precio de escasez de activación | `PrecEscaAct` | Sistema | **diaria** | COP/kWh | 1.426,56 (nov-2026) |
+| Precio de escasez ponderado | `PrecEscaPon` | Sistema | **diaria** | COP/kWh | 1.058,21 (nov-2026) |
+| Precio de escasez (Res. 071/2006) | `PrecEsca` | Sistema | diaria | COP/kWh | trazabilidad |
+| Precio marginal de escasez | `PrecEscaMarg` | Sistema | diaria | COP/kWh | trazabilidad |
+| Precio de escasez inferior / superior | `PrecEscaInf` / `PrecEscaSup` | Sistema | diaria | COP/kWh | trazabilidad |
+| MC (MCm) | `MC` | Sistema | mensual | COP/kWh | 332,71 (nov-2026) |
+| Agentes (comercializadores y OR) | `ListadoAgentes` | Sistema | lista | — | actividad `COMERCIALIZACIÓN` / `DISTRIBUCIÓN`, estado |
+
+### 2.6 Modelo de datos (proyecto Supabase AGPE, RLS en todas las tablas)
+
+| Tabla | Columnas principales | RLS |
+|---|---|---|
+| `perfiles` | `id` (= `auth.uid()`), `correo`, `nombre`, `proveedor`, `creado_en` | el dueño lee y edita `nombre`. Se crea por trigger al registrarse. |
+| `consentimientos` | `id`, `usuario_id`, `tipo` (`tratamiento_datos` \| `novedades`), `version_politica`, `aceptado`, `registrado_en` | el dueño inserta y lee; no edita ni borra (registro histórico, gana el último por tipo) |
+| `fronteras` | `id`, `usuario_id` **único**, `niu` **único**, `codigo_frontera_sic` (opcional), `operador_red`, `mercado`, `comercializador_codigo`, `comercializador_nombre`, `nivel_tension` (1–4), `capacidad_kw` (> 0 y **≤ 100**), `propiedad_activo` (`OR` \| `usuario`), `creado_en` | el dueño inserta una vez y lee; **sin update ni delete** |
+| `liquidaciones` | `id`, `usuario_id`, `frontera_id`, `periodo`, `modo`, `asignacion`, `imp`, `exp`, `exc1`, `exc2`, `cu`, `cvm`, `contrib_pct`, `ap_pct`, `valor_exc2`, `ve`, `contribucion`, `ap`, `total`, `hora_corte`, `horas_con_tope`, `dias_faltantes`, `horas_sin_precio`, `motor_version`, `creado_en` | el dueño **solo lee**; inserta la API con la clave de servicio |
+| `precios_bolsa` | `fecha`, `hora` (1–24), `precio_bolsa`, `precio_transaccion` (nulo salvo horas con escasez), `fuente`, `cargado_en`; PK (`fecha`, `hora`) | lectura pública; escribe solo el service role |
+| `precios_escasez` | `fecha` (**diaria**), `activacion`, `ponderado`, `escasez_071`, `marginal`, `inferior`, `superior`, `fuente`, `cargado_en` | lectura pública; escribe solo el service role |
+| `mcm` | `mes`, `valor` (COP/kWh), `fuente`, `cargado_en` | lectura pública; escribe solo el service role |
+| `agentes` | `codigo`, `nombre`, `actividad`, `estado`, `fuente`, `cargado_en` | lectura pública; escribe solo el service role |
+
+Diferencias con el planteamiento inicial (ver decisiones D-008, D-010 y pregunta P-3): `precios_escasez` es diaria, `precios_bolsa` guarda también el precio de transacción, las liquidaciones solo las escribe la API y la unicidad del NIU está por confirmar.
+
+---
+
+## 3. Regulación y motor
+
+### 3.1 Texto vigente revisado (17-dic-2026)
+
+Fuentes: texto consolidado de la Res. CREG 174 de 2021 en el gestor normativo de la CREG, PDF original de la Res. CREG 101 072 de 2025 (arts. 28 y 29, anexos 3 y 4) y Res. CREG 101 097 de 2026.
+
+- **Art. 25 de la Res. 174** (modificado por el art. 28 de la 101 072): al cierre de cada período, los excedentes se dividen en (i) los acumulados que igualan la importación (crédito de energía, se permutan y se cobra Cvm,i,j por kWh) y (ii) los que superan la importación, valorados al MCm.
+- **Parágrafo transitorio** (modificado por el art. 4 de la Res. 101 087 de 2025): hasta que la CREG expida la resolución de traslado del costo de compras al MCm, se aplica el **Anexo 3** (precio de bolsa horario). El MCm aplica desde el tercer mes de vigencia de esa resolución. A 17-dic-2026 no se ha encontrado esa resolución, así que **el modo por defecto es `transicion_bolsa`**.
+- **Parágrafo 1 del art. 25** (modificado por el art. 26 de la Res. 101 097 de 2026): cuando la variable supere el precio de escasez de activación (Res. 071 de 2006), el precio, según aplique, (i) no podrá superar el precio de escasez ponderado o (ii) no podrá superar el precio de transacción en bolsa. La Res. 101 097 define el precio de escasez de activación como el mayor entre el precio de escasez de la Res. 071, el precio marginal de escasez y el precio de escasez inferior, y dispone que las transacciones en bolsa de las horas en que el precio de bolsa supera ese precio se liquidan al *precio de transacción en bolsa*.
+- **Anexo 3** (régimen transitorio, ≤ 100 kW): misma división; lo que supera la importación se liquida al precio horario de bolsa, con la misma regla de tope.
+- **Art. 26 de la Res. 174** (modificado por el art. 29 de la 101 072) y **Anexo 4** (transición), literal a):
+
+  ```
+  VE = (Exc1 − Imp)·CUv − Exc1·Cvm + Σ_{h = hx..H} Exc2_h · Pbolsa_h
+  ```
+
+  - `Exc1`: suma de la energía entregada **desde la primera hora del mes**, como máximo `Imp`.
+  - `hx`: la hora en que los excedentes horarios acumulados (EEHA) igualan o superan `Imp`. En `hx` se valora `EEHA − Imp`; en las horas siguientes, toda la energía entregada.
+  - Unidades: `CUv` y `Cvm` en $/kWh. El MCm aparece en COP/MWh en el art. 25 y en $/kWh en el art. 26; XM lo publica en COP/kWh.
+
+### 3.2 Cómo se interpreta (y queda configurable)
+
+**Asignación horaria de Exc2 (D-006).** El Anexo 4 sí fija una regla: la acumulación cronológica desde la primera hora del mes (`hx`, EEHA). No es solo una convención. Por eso `asignacion = "cronologica"` es el valor por defecto y la que sigue la norma en el régimen transitorio. Queda una alternativa configurable, `"prorrata"` (Exc2 repartido en proporción a la exportación de cada hora), solo para comparar, y la página de metodología explica las dos.
+
+**Tope por precio de escasez (D-007).** Con los datos de XM:
+
+```
+PEa_d = precio de escasez de activación del día (PrecEscaAct)
+PEp_d = precio de escasez ponderado del día (PrecEscaPon)
+PTB_h = precio de transacción en bolsa de la hora (PrecTransBolsa; XM solo lo publica en horas con escasez)
+
+si PB_h ≤ PEa_d:  Pvalor_h = PB_h
+si PB_h >  PEa_d: Pvalor_h = min(PB_h, PTB_h)   # si XM no publicó PTB_h: min(PB_h, PEp_d)
+```
+
+- Se condiciona a `PB_h > PEa_d` porque así lo dice el parágrafo y así liquida XM. En nov-2026 hubo 12 horas con `PB > PEa` (por ejemplo 1.450,91 frente a 1.426,56) y en todas ellas `PTB = PEp = 1.058,21`.
+- Consecuencia que conviene ver: la remuneración **no es monótona**. Una hora a 1.400 (bajo la activación) se paga a 1.400; una a 1.450 (sobre la activación) se paga a 1.058,21.
+- Diferencia con la fórmula del planteamiento inicial (`min(PB_h, tope_m)` siempre): esa lectura recortaría también horas entre `PEp` y `PEa`. La definición de `Pbolsa` del Anexo 4 dice «siempre y cuando no supere el precio de escasez ponderado», lo que admite esa lectura. Por eso queda como opción `tope = "ponderado_siempre"`, no como valor por defecto. **Pendiente de tu confirmación (P-8).**
+- Los precios de escasez son **diarios** en XM y pueden cambiar dentro del mes, así que el tope se aplica con el valor del día de cada hora (D-008).
+
+**Modo `mcm` (desactivado por bandera).** `Valor_Exc2 = Exc2 · MCm_m` en COP/kWh, con el mismo tope comparando `MCm` contra el precio de escasez de activación. Queda por confirmar en la Fase 1 qué MC se usa (`MC_m` o `MC_{m−1}`) según el art. 6 de la Res. 119 de 2007.
+
+### 3.3 Fórmula del motor
+
+```
+Imp   = Σ kWhR del mes
+Exp   = Σ kWhD del mes
+Exc1  = min(Exp, Imp)
+Exc2  = max(0, Exp − Imp)
+
+cronológica (día, hora 1→24):  C_h = Σ_{k ≤ h} exp_k
+                               exc2_h = clip(C_h − Imp, 0, exp_h)
+                               # Imp = 0 ⇒ exc2_h = exp_h en todas las horas
+Pvalor_h según el tope (3.2)
+Valor_Exc2 = Σ_h exc2_h · Pvalor_h                   # modo transicion_bolsa
+           = Exc2 · min(MCm_m, tope)                 # modo mcm
+
+VE           = (Exc1 − Imp)·CU − Exc1·Cvm + Valor_Exc2
+Base         = (Imp − Exc1)·CU
+Contribución = Base · contrib_% / 100     # 0 ≤ contrib_% ≤ 100
+AP           = Base · ap_% / 100          # 0 ≤ ap_% ≤ 100
+Total        = −VE + Contribución + AP    # negativo = saldo a favor del usuario
+```
+
+- `CU` es el componente variable que trae la factura (CU-OR o CU-US según la propiedad del activo; la interfaz indica cuál buscar).
+- Hora 1 = 00:00–01:00, igual que `Hour01` en XM.
+- Cálculo en `float64` sin redondeos intermedios. Se redondea al presentar y al guardar: energía a 4 decimales y pesos a 2.
+
+**Errores de la app anterior que no se repiten:** (1) con `Imp = 0` toda la exportación es Exc2 y se valora; (2) contribución y AP son porcentajes 0–100 validados y se dividen por 100; (3) se aplica el tope por precio de escasez; (4) en la interfaz dice **Cvm,i,j (comercialización)**, no «tarifa de energía».
+
+### 3.4 Desglose en pantalla y en el PDF (orden del art. 26, lit. a)
+
+1. Importación del mes — `Imp` (kWh)
+2. Exportación del mes — `Exp` (kWh)
+3. Crédito de energía permutado — `Exc1` (kWh)
+4. Excedentes sobre la importación — `Exc2` (kWh), con la hora de corte `hx`
+5. Energía neta a CU — `(Exc1 − Imp)·CU`
+6. Cobro de comercialización por el crédito — `−Exc1·Cvm,i,j`
+7. Valoración horaria de Exc2 — `Σ exc2_h·Pvalor_h` (horas con tope, si las hubo)
+8. **Valor de los excedentes (VE)**
+9. Contribución y alumbrado público (si aplican)
+10. **Total a pagar** (negativo = saldo a favor)
+
+Siempre visible: «Cálculo de referencia, no reemplaza la factura oficial», con enlace a la metodología.
+
+### 3.5 Validaciones de la matriz
+
+| Regla | Tipo |
+|---|---|
+| Columnas exactas `FECHA, ENERGIA, 1..24`; `ENERGIA` ∈ {`kWhR`, `kWhD`} | error |
+| Fechas válidas y dentro del mes elegido | error |
+| Sin días duplicados por tipo de energía | error |
+| Sin valores negativos ni celdas vacías | error |
+| Archivo `.xlsx` ≤ 1 MB, ≤ 70 filas, una hoja | error |
+| Faltan días del mes (se liquidan como 0 y se listan) | aviso |
+| Faltan precios de bolsa para horas con Exc2 (se listan; resultado marcado «provisional») | aviso |
+
+---
+
+## 4. Fases
+
+Estados: `pendiente`, `en curso`, `hecho`.
+
+### Fase 0 — Reconocimiento y roadmap · `hecho` (esperando aprobación)
+
+| # | Subfase | Estado |
+|---|---|---|
+| 0.1 | Revisar stack, routing, estilos, hosting y despliegue | hecho |
+| 0.2 | Revisar la lógica de la app anterior (solo referencia) | hecho |
+| 0.3 | Revisar el texto vigente de la regulación y fijar la interpretación del tope | hecho |
+| 0.4 | Verificar métricas de XM con datos reales | hecho |
+| 0.5 | Proponer arquitectura y escribir este roadmap | hecho |
+
+### Fase 1 — Motor `agpe_core` con pruebas (sin UI) · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 1.1 | Estructura `agpe/` con uv, tipos Pydantic (`Matriz`, `PreciosBolsa`, `TopeEscasez`, `Tarifa`, `Parametros`, `ResultadoLiquidacion`) y configuración (`modo`, `asignacion`, `tope`, bandera de `mcm`) | pendiente |
+| 1.2 | Lectura y validación de la matriz con mensajes claros | pendiente |
+| 1.3 | Cálculo: Exc1/Exc2 horario vectorizado, valoración con tope, VE, contribución, AP y total; modo `mcm` | pendiente |
+| 1.4 | Pruebas: Imp = 0, Exp = 0, Exp = Imp, corte a mitad de hora, días faltantes, precios sobre y bajo el tope, horas sin PTB, `mcm`, contribución y AP en 0 % y 20 %, porcentajes fuera de rango y **un caso completo calculado a mano y documentado** | pendiente |
+| 1.5 | Generación de la plantilla Excel del mes (bytes en memoria) | pendiente |
+
+### Fase 2 — Supabase: esquema, RLS, autenticación y consentimiento · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 2.1 | Crear el proyecto AGPE (**con tu aprobación**) y `agpe/supabase/` | pendiente |
+| 2.2 | Migraciones: tablas, restricciones (≤ 100 kW, unicidades), trigger de `perfiles`, RLS y grants | pendiente |
+| 2.3 | Pruebas de RLS con pgTAP (cada usuario solo lo suyo; precios solo lectura; frontera inmutable) | pendiente |
+| 2.4 | Auth: SMTP de Resend, plantilla OTP, Google y Microsoft (`azure`, `common`), URLs de redirección; guía paso a paso en `docs/liquidacion-agpe/` | pendiente |
+| 2.5 | Cliente Supabase de la herramienta, login, callback y pantalla de consentimiento con versión de política | pendiente |
+
+### Fase 3 — Carga de precios de XM · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 3.1 | Cliente REST de XM (`agpe_xm`), mapeo de métricas y validación de unidades | pendiente |
+| 3.2 | Upsert idempotente con fuente y fecha de carga; pruebas con respuestas grabadas | pendiente |
+| 3.3 | Workflow programado + ejecución manual con rango; carga histórica de 2025–2026 | pendiente |
+| 3.4 | Catálogo de comercializadores y OR (según la respuesta a P-1) | pendiente |
+
+### Fase 4 — API FastAPI y plantilla · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 4.1 | App FastAPI, validación del JWT con JWKS y acceso a Supabase con la clave de servicio | pendiente |
+| 4.2 | `GET /plantilla` y `POST /liquidar` (persistencia de totales, sin guardar la matriz) | pendiente |
+| 4.3 | Límites: tamaño de archivo, tipo, filas, liquidaciones por hora y usuario | pendiente |
+| 4.4 | Despliegue en preview de Vercel: tamaño del paquete y arranque en frío (decide Vercel vs. Cloud Run) | pendiente |
+
+### Fase 5 — Front: flujo completo · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 5.1 | Ruta lazy, guardián `AgpeRoute` y estructura de `src/features/liquidacionagpe/` | pendiente |
+| 5.2 | Landing con ejemplo de resultado | pendiente |
+| 5.3 | Registro de frontera con filtros (≤ 100 kW, precio pactado) y enlace de contacto para otra frontera | pendiente |
+| 5.4 | Panel e historial | pendiente |
+| 5.5 | Nueva liquidación: mes, plantilla, carga, CU y Cvm,i,j, contribución y AP, validaciones | pendiente |
+| 5.6 | Resultado con el desglose en el orden del art. 26 | pendiente |
+
+### Fase 6 — PDF, correo y Bre-B · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 6.1 | PDF con fpdf2 (desglose, supuestos, aviso legal) | pendiente |
+| 6.2 | Envío por Resend con el PDF adjunto; descarga desde el resultado | pendiente |
+| 6.3 | Bloque «¿Te sirvió? Invítame un tinto ☕» con QR (`public/liquidacionagpe/breb-qr.png`) y llave, solo después del resultado | pendiente |
+
+### Fase 7 — Metodología, política de datos, avisos y pruebas de punta a punta · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 7.1 | Página de metodología: fórmulas, fuentes, supuestos, asignación y tope | pendiente |
+| 7.2 | Política de tratamiento de datos provisional («pendiente de revisión legal») | pendiente |
+| 7.3 | Pruebas de punta a punta con el stack local (OTP real en el buzón local de Supabase) y lista de verificación manual para Google y Microsoft | pendiente |
+
+### Fase 8 — Revisión final · `pendiente`
+
+| # | Subfase | Estado |
+|---|---|---|
+| 8.1 | Accesibilidad (WCAG 2.1 AA) y móvil | pendiente |
+| 8.2 | Rendimiento (tamaño del chunk, arranque en frío) | pendiente |
+| 8.3 | Seguridad: RLS, validación de archivos, límites de tamaño y de peticiones, CSP, secretos | pendiente |
+| 8.4 | Roadmap al día y rama lista para merge | pendiente |
+
+---
+
+## 5. Cambios fuera de `/liquidacionagpe` que necesitan aprobación
+
+| Archivo o servicio | Cambio | Cuándo |
+|---|---|---|
+| `src/router.tsx` | Una ruta lazy `/liquidacionagpe/*` | 5.1 (2.5 para login) |
+| `vercel.ts` | Origen del Supabase AGPE en `connect-src`; rewrite `/api/agpe/(.*)` antes del fallback SPA; configuración de la función Python | 2.5 y 4.4 |
+| `pyproject.toml` / `requirements.txt` en la raíz | Solo si Vercel lo exige para la función Python | 4.4 |
+| `.github/workflows/` | `agpe-xm.yml` (cron) y `agpe-python.yml` (pytest + ruff) | 1.4 y 3.3 |
+| `.env.example` | Variables nuevas (ver abajo) | cada fase |
+| `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` al sitemap y quizá un enlace en el header | 7 |
+| Supabase | Proyecto nuevo (gratuito) | 2.1 |
+| Google Cloud / Microsoft Entra | Cliente OAuth y registro de app (gratuitos) | 2.4 |
+| Resend | Verificar dominio y SMTP de Auth | 2.4 |
+| Vercel y GitHub | Variables de entorno y *secrets* | 2–4 |
+
+Variables previstas (nombres, sin valores):
+
+```
+# Front (públicas)
+VITE_AGPE_SUPABASE_URL=
+VITE_AGPE_SUPABASE_PUBLISHABLE_KEY=
+# API (solo servidor)
+AGPE_SUPABASE_URL=
+AGPE_SUPABASE_SECRET_KEY=
+AGPE_RESEND_FROM=
+RESEND_API_KEY=            # ya existe
+AGPE_MODO=transicion_bolsa # transicion_bolsa | mcm
+AGPE_HABILITAR_MCM=false
+# GitHub Actions secrets: AGPE_SUPABASE_URL, AGPE_SUPABASE_SECRET_KEY
+```
+
+---
+
+## 6. Registro de decisiones
+
+| ID | Fecha | Decisión | Estado |
+|---|---|---|---|
+| D-001 | 2026-12-17 | El front vive en el SPA actual, en un chunk lazy bajo `/liquidacionagpe/*`, con tokens y componentes existentes. | propuesta |
+| D-002 | 2026-12-17 | Proyecto de Supabase separado para AGPE, para no abrir el registro público del proyecto del blog. | propuesta, P-2 |
+| D-003 | 2026-12-17 | API FastAPI como Vercel Python Function en el mismo proyecto (`/api/agpe/*`). Alternativa: Cloud Run. Se valida en 4.4. | propuesta |
+| D-004 | 2026-12-17 | Resend para el PDF y como SMTP de Supabase Auth; PDF con fpdf2. | propuesta, P-4 |
+| D-005 | 2026-12-17 | Job de XM en GitHub Actions con la API REST de XM directa; `pydataxm` solo para consultar el catálogo (falla en Python 3.14). | propuesta |
+| D-006 | 2026-12-17 | Asignación de Exc2 cronológica por defecto (Anexo 4, `hx`/EEHA); `prorrata` como alternativa configurable. | propuesta |
+| D-007 | 2026-12-17 | Tope: solo si `PB_h > PEa_d`; entonces `min(PB_h, PTB_h)`, o `min(PB_h, PEp_d)` si no hay PTB. Opción `ponderado_siempre`. | propuesta, P-8 |
+| D-008 | 2026-12-17 | `precios_escasez` diaria (XM los publica por día y pueden cambiar dentro del mes). | propuesta |
+| D-009 | 2026-12-17 | Motor en kWh y COP/kWh. XM entrega COP/kWh en todas las métricas usadas; el cargador valida la unidad del catálogo y convierte si llega en COP/MWh. | propuesta |
+| D-010 | 2026-12-17 | `liquidaciones` solo las escribe la API (clave de servicio); el usuario solo lee. Así el resultado guardado siempre sale del motor. | propuesta |
+| D-011 | 2026-12-17 | Correo con código OTP de 6 dígitos y enlace mágico en el mismo mensaje. | propuesta |
+| D-012 | 2026-12-17 | La herramienta va solo en español. | propuesta |
+| D-013 | 2026-12-17 | Modo por defecto `transicion_bolsa`; `mcm` existe tras una bandera desactivada. | propuesta |
+
+---
+
+## 7. Preguntas abiertas
+
+| ID | Pregunta | Propuesta mientras tanto |
+|---|---|---|
+| P-1 | ¿Qué es exactamente «Mitarifa» (URL o archivo)? No encontré una fuente pública con ese nombre. | Usar la lista oficial de agentes de XM (`ListadoAgentes`, actividad `COMERCIALIZACIÓN` y en operación) para comercializadores, y `DISTRIBUCIÓN` para OR y mercado. |
+| P-2 | ¿Proyecto de Supabase separado (recomendado) o el actual con registro público? ¿En qué organización? La conexión de Supabase de esta sesión ve otra organización, no la del proyecto de la web. | Separado. |
+| P-3 | El NIU lo asigna cada empresa, así que dos empresas podrían repetir número. ¿Unicidad global del NIU (como pediste) o por (OR, NIU)? | Por (OR, NIU): mantiene una frontera por cuenta y evita bloquear a alguien por coincidencia. |
+| P-4 | ¿Está o puede verificarse `andresbadillo.co` en Resend? ¿Qué remitente usamos? | `liquidacion@andresbadillo.co`. |
+| P-5 | ¿En qué plan está el proyecto de Vercel? | Seguir con Vercel y revisar en 4.4. |
+| P-6 | Si alguien liquida dos veces el mismo mes, ¿se guarda el historial o se reemplaza? | Guardar el historial y mostrar la última por mes. |
+| P-7 | Si faltan precios de bolsa (mes en curso), ¿bloquear o permitir con aviso? | Permitir con aviso y marcar «provisional». |
+| P-8 | ¿Confirmas la lectura del tope de D-007? | D-007. |
+| P-9 | Llave Bre-B y QR: los pones tú en `public/liquidacionagpe/`. | Marcador hasta tenerlos. |
+
+---
+
+## 8. Definición de terminado
+
+- Todas las pruebas pasan (pytest, pgTAP, vitest y punta a punta) y el caso calculado a mano coincide con el motor.
+- Un usuario nuevo, con cada uno de los tres métodos de login, puede dar su consentimiento, registrar su frontera, liquidar un mes, ver el resultado, recibir el PDF y ver el bloque Bre-B.
+- No se pueden registrar fronteras de más de 100 kW ni una segunda frontera por cuenta.
+- Este roadmap está al día y la rama está lista para el merge.
