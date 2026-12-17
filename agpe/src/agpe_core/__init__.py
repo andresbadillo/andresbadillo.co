@@ -4,6 +4,8 @@ Paquete puro: sin interfaz ni red. Energía en kWh y precios en COP/kWh.
 """
 
 from agpe_core.config import Asignacion, Configuracion, Modo, ReglaTope
+from agpe_core.lectura import ErrorValidacion, ResultadoLectura, leer_matriz
+from agpe_core.plantilla import generar_plantilla
 from agpe_core.tipos import (
     Aviso,
     MatrizEnergia,
@@ -23,6 +25,7 @@ __all__ = [
     "Asignacion",
     "Aviso",
     "Configuracion",
+    "ErrorValidacion",
     "MatrizEnergia",
     "Modo",
     "Parametros",
@@ -30,7 +33,10 @@ __all__ = [
     "PreciosBolsa",
     "ReglaTope",
     "RenglonDesglose",
+    "ResultadoLectura",
     "ResultadoLiquidacion",
     "Tarifa",
     "TopeEscasez",
+    "generar_plantilla",
+    "leer_matriz",
 ]

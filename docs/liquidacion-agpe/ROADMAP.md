@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fase 0 aprobada. Fase 1 en curso (subfase 1.1 hecha).
+**Estado actual:** Fase 0 aprobada. Fase 1 en curso (subfases 1.1, 1.2 y 1.5 hechas; sigue 1.3).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -272,16 +272,50 @@ Total        = −VE + Contribución + AP    # negativo = saldo a favor del usua
 
 Siempre visible: «Cálculo de referencia, no reemplaza la factura oficial», con enlace a la metodología.
 
-### 3.5 Validaciones de la matriz
+### 3.5 Plantilla y validaciones de la matriz
+
+**Plantilla general** (`agpe_core.plantilla.generar_plantilla`, versión 2), pensada para pegar desde otro Excel:
+
+- Encabezado con la marca personal (dos filas: `<AB/>` centrado, «Andres Badillo» y `andresbadillo.co` con enlace a la herramienta; sin foto), colores de los tokens del sitio y fuente Inter. Encabezado y pie de página para imprimir.
+- **Año y mes editables** (`B7` y `E7`, con lista de meses): las fechas se calculan con fórmulas y los días que no existen en el mes quedan en blanco. Resumen con totales importada/entregada y «filas por revisar».
+- **Primero todo el mes de importada** (`kWhR`, filas 11–41) **y luego todo el mes de entregada** (`kWhD`, filas 45–75), 31 filas por bloque. Columnas `FECHA, ENERGIA, 1..24, TOTAL, REVISIÓN`.
+- Para pegar: cada bloque de horas es un rango continuo y desbloqueado (`C11:Z41` y `C45:Z75`). Todo lo demás está bloqueado (hoja protegida sin contraseña). Probado en Excel: pegar un bloque de 30×24 en `C11` funciona; pegar encima de las fechas se bloquea.
+- La columna REVISIÓN marca cada fila: `OK`, `Sin datos`, `Faltan horas`, `Hay texto`, `Negativo`, `Día fuera del mes`.
+- Pegar trae el formato y puede borrar la validación de Excel; por eso el lector revalida todo. El lector **lee la plantilla por posición** (marca oculta en `AD1`) y no usa los valores de las fórmulas de FECHA, así que funciona aunque otro programa guarde el archivo sin recalcular.
+
+**Formato libre** (cualquier libro sin la marca): fila de encabezados `FECHA, ENERGIA, 1..24` (puede haber filas de título encima) y una fila por día y tipo, en cualquier orden.
 
 | Regla | Tipo |
 |---|---|
+| Archivo `.xlsx` (firma ZIP con `xl/workbook.xml`), ≤ 1 MB, ≤ 20 MB descomprimido; hoja «Matriz» o una sola hoja | error |
+| Plantilla: año y mes válidos e iguales al mes elegido en la herramienta | error |
+| Plantilla: sin datos en días que no existen en el mes (por ejemplo el 31 de noviembre) | error |
+| Libre: encabezados exactos, fechas válidas y del mes, `ENERGIA` ∈ {`kWhR`, `kWhD`}, sin días duplicados por tipo, ≤ 70 filas con datos | error |
+| Horas: sin celdas vacías, sin texto, sin negativos, sin valores > 1.000.000 kWh, sin números ambiguos escritos como texto | error |
+| Faltan días, o el kWhR o el kWhD de un día (se liquidan como 0 y se listan). Una fila con las 24 horas vacías cuenta como día faltante | aviso |
+| Faltan precios de bolsa para horas con Exc2 (se listan; resultado marcado «provisional») | aviso (1.3) |
+
+**Decimales (D-021).** Una celda numérica de Excel no tiene ambigüedad: Excel guarda el número y la coma o el punto es solo cómo lo muestra según la configuración regional. Solo las celdas con **texto** (por ejemplo, pegadas desde un CSV o una web) se interpretan:
+
+- `12`, `1,5`, `1.5`, `0,125`, `0.125` y `12,3456` se aceptan;
+- con los dos separadores, el último es el decimal: `1.234,56` y `1,234.56` → 1234,56;
+- varios separadores iguales en grupos de tres son miles: `1.234.567` → 1234567;
+- **`1.234` o `1,234` se rechazan como ambiguos** (un solo separador seguido de exactamente tres cifras y parte entera de 1 a 3 cifras sin cero inicial): pueden ser miles o decimales. El mensaje pide convertir la celda a número.
+
+Todos los errores se reportan juntos, con fila y celda (máximo 20 por tipo). En el formato libre se toleran fechas como fecha de Excel, número serial o texto (`AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AAAA`, `AAAA/MM/DD`), `kwhr`/`KWHD` sin importar mayúsculas y el encabezado `Energía`. En la plantilla, el mes se acepta con o sin tildes, como número o como «Setiembre».
+
+---|---|
 | Columnas exactas `FECHA, ENERGIA, 1..24`; `ENERGIA` ∈ {`kWhR`, `kWhD`} | error |
 | Fechas válidas y dentro del mes elegido | error |
 | Sin días duplicados por tipo de energía | error |
 | Sin valores negativos ni celdas vacías | error |
-| Archivo `.xlsx` ≤ 1 MB, ≤ 70 filas, una hoja | error |
-| Faltan días del mes (se liquidan como 0 y se listan) | aviso |
+| Archivo `.xlsx` (firma ZIP con `xl/workbook.xml`), ≤ 1 MB, ≤ 20 MB descomprimido, ≤ 70 filas con datos; hoja «Matriz» o una sola hoja | error |
+| Valores no numéricos (texto, booleanos) o mayores a 1.000.000 kWh por hora | error |
+| Faltan días del mes, o el kWhR o el kWhD de un día (se liquidan como 0 y se listan). Una fila con las 24 horas vacías cuenta como día faltante | aviso |
+
+Tolerancias: fechas como fecha de Excel, número serial o texto (`AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AAAA`, `AAAA/MM/DD`); `kwhr`/`KWHD` sin importar mayúsculas; decimales con punto o coma; encabezados `Energía` o numéricos. Todos los errores se reportan juntos, con fila y celda (máximo 20 por tipo).
+
+**Plantilla tipada** (`agpe_core.plantilla.generar_plantilla`): hoja «Matriz» con las fechas reales del mes y `kWhR`/`kWhD` ya escritos y bloqueados (hoja protegida sin contraseña); solo las 24 columnas de horas son editables, con validación de Excel «decimal entre 0 y 1.000.000» y formato `0.0000`; paneles inmovilizados; hoja «Instrucciones». Pegar puede saltarse la validación de Excel, por eso el lector revalida todo.
 | Faltan precios de bolsa para horas con Exc2 (se listan; resultado marcado «provisional») | aviso |
 
 ---
@@ -305,10 +339,10 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | # | Subfase | Estado |
 |---|---|---|
 | 1.1 | Estructura `agpe/` con uv, tipos Pydantic (`Matriz`, `PreciosBolsa`, `TopeEscasez`, `Tarifa`, `Parametros`, `ResultadoLiquidacion`) y configuración (`modo`, `asignacion`, `tope`, bandera de `mcm`) | hecho |
-| 1.2 | Lectura y validación de la matriz con mensajes claros | pendiente |
+| 1.2 | Lectura y validación de la matriz con mensajes claros (`agpe_core.lectura.leer_matriz`) | hecho |
 | 1.3 | Cálculo: Exc1/Exc2 horario vectorizado, valoración con tope, VE, contribución, AP y total; modo `mcm` | pendiente |
 | 1.4 | Pruebas: Imp = 0, Exp = 0, Exp = Imp, corte a mitad de hora, días faltantes, precios sobre y bajo el tope, horas sin PTB, `mcm`, contribución y AP en 0 % y 20 %, porcentajes fuera de rango y **un caso completo calculado a mano y documentado** | pendiente |
-| 1.5 | Generación de la plantilla Excel del mes (bytes en memoria) | pendiente |
+| 1.5 | Generación de la plantilla Excel tipada del mes (bytes en memoria) — se adelantó y se hizo junto con 1.2 | hecho |
 
 ### Fase 2 — Supabase: esquema, RLS, autenticación y consentimiento · `pendiente`
 
@@ -432,6 +466,8 @@ AGPE_HABILITAR_MCM=false
 | D-017 | 2026-12-17 | El precio de bolsa del mes anterior en versión TXF (definitiva) sale entre el 5 y el 7 de cada mes. El job recarga el mes anterior a diario, y una liquidación del mes *m* hecha antes del día 8 del mes *m+1* se marca **«preliminar»** (precios aún no definitivos). La API de XM no informa la versión, así que se deduce por la fecha de carga. | aprobada |
 | D-018 | 2026-12-17 | Los commits y el push los hace Andrés; el agente entrega comandos y mensaje. El localhost queda abierto para revisar. | aprobada |
 | D-019 | 2026-12-17 | Python 3.12 como versión fijada (`agpe/.python-version`), compatible con el runtime de Vercel. Tipos con Pydantic v2; matrices y precios como arreglos numpy de forma (días, 24). | aprobada (1.1) |
+| D-020 | 2026-12-17 | Plantilla Excel general (versión 2): marca personal sin foto, año y mes editables, primero todo el mes de importada y luego todo el de entregada, rangos de pegado desbloqueados y el resto protegido, columna REVISIÓN. El lector reconoce la plantilla por una marca oculta y la lee por posición; también acepta un formato libre con encabezados. Se adelantó la subfase 1.5 y se hizo con 1.2. `defusedxml` para leer el XML de forma segura. | aprobada |
+| D-021 | 2026-12-17 | Decimales: las celdas numéricas no son ambiguas; en celdas de texto se aceptan formas inequívocas y se rechazan `1.234` / `1,234` (ver §3.5). | aprobada |
 
 ---
 
