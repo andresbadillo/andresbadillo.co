@@ -23,7 +23,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agpe_core"]
+packages = ["src/agpe_core", "src/agpe_xm"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
