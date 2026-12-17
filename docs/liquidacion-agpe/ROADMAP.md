@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 en curso (4.1 a 4.3 hechas; 4.4 lista para el preview de Vercel). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Sigue la Fase 5 (interfaz). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -130,7 +130,7 @@ api/agpe.py                # entrada de Vercel: expone la app ASGI de agpe_api
 - Mismo origen (`/api/agpe/*`): sin CORS y sin abrir la CSP para la API.
 - Sin infraestructura nueva: mismo despliegue, previews por rama y variables en un solo sitio. FastAPI tiene soporte nativo.
 - Límites: paquete Python de hasta 500 MB sin comprimir (pandas + numpy + openpyxl + fpdf2 rondan 150 MB), cuerpo de petición de 4,5 MB (la matriz de un mes pesa ~20 KB) y arranque en frío de 1–3 s.
-- Riesgo a validar en la subfase 4.4: que el empaquetado Python conviva con el build de Vite. Si falla, la alternativa es **Google Cloud Run** (contenedor, escala a cero y nivel gratuito amplio, pero pide cuenta de facturación de GCP, CORS y ampliar la CSP).
+- Riesgo validado en la subfase 4.4 (sin problemas: 81,9 MB, arranque en frío ≈ 4,8 s): que el empaquetado Python conviva con el build de Vite. Si falla, la alternativa es **Google Cloud Run** (contenedor, escala a cero y nivel gratuito amplio, pero pide cuenta de facturación de GCP, CORS y ampliar la CSP).
 - Revisa en qué plan está el proyecto de Vercel: el plan Hobby es para uso personal no comercial.
 
 API:
@@ -375,14 +375,14 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 3.3 | Comando `uv run python -m agpe_xm` (`--seco` para probar sin escribir; lee `.env.local` o `.env`). Carga inicial corrida por Andrés el 2026-12-17: dic-2025 a dic-2026 (9.096 horas de bolsa, 379 días de escasez, 12 MC) y 446 agentes | hecho |
 | 3.4 | Agentes (D-014): solo comercialización y distribución (446 de 726), sin códigos repetidos (queda el de inicio de operación más reciente); se refrescan si la copia tiene más de 7 días | hecho |
 
-### Fase 4 — API FastAPI y plantilla · `en curso`
+### Fase 4 — API FastAPI y plantilla · `hecho`
 
 | # | Subfase | Estado |
 |---|---|---|
 | 4.1 | App FastAPI, validación del JWT con JWKS y acceso a Supabase con la clave de servicio. Hecho: paquete `agpe_api` (FastAPI, PyJWT con ES256 contra el JWKS del proyecto: `aud`, `iss`, `exp`, `sub` y `role = authenticated`), `BaseAgpe` (extiende `SupabaseREST`; toda consulta filtra por el `sub` del JWT), errores JSON en español, `Cache-Control: no-store`, sin `/docs`. Rutas `GET /salud` y `GET /sesion`. Servidor local `python -m agpe_api` (puerto 8077). 30 pruebas nuevas | hecho |
 | 4.2 | `GET /plantilla` y `POST /liquidar` (persistencia de totales, sin guardar la matriz). Hecho: `GET /plantilla?periodo=AAAA-MM` (Excel del mes) y `POST /liquidar` (multipart: archivo, periodo, CU, Cvm, % contribución y % AP). Valida el mes (de enero de 2022 al mes en curso, hora de Colombia) y la tarifa; exige frontera (409); errores de lectura con su lista (422); precios de la copia o de XM (503 si no hay, aviso si se usó la copia porque XM no respondió); guarda solo totales con `BaseAgpe.guardar_liquidacion` y responde resultado, desglose y origen de precios. Migración `20261217204638`: columna `precios_cargados_en` en `liquidaciones`; pgTAP ajustado (34 pruebas en verde). Probado con precios reales de noviembre e inserción real en transacción revertida. 24 pruebas nuevas | hecho |
 | 4.3 | Límites: tamaño de archivo, tipo, filas, liquidaciones por hora y usuario. Hecho: los POST sin `Content-Length` se rechazan (411) y los de más de 1 MB + 64 KB se cortan antes de leer el cuerpo (413); el archivo se lee con tope de 1 MB (413). Tipo, filas y archivos comprimidos maliciosos ya los valida `leer_matriz` (firma .xlsx, 70 filas de datos, 300 entradas y 20 MB descomprimidos). Máximo 10 liquidaciones guardadas por usuario en una hora móvil, contadas en `agpe.liquidaciones` (sirve igual en serverless): 429 con `Retry-After` y mensaje en minutos, sin consultar XM. 8 pruebas nuevas | hecho |
-| 4.4 | Despliegue en preview de Vercel: tamaño del paquete y arranque en frío (decide Vercel vs. Cloud Run). Preparado: `api/agpe.py` (agrega `agpe/src` al path y expone la `app`), `requirements.txt` en la raíz exportado de `agpe/uv.lock` (sin dependencias de desarrollo; una prueba avisa si se desincroniza), `.python-version` 3.12 y, en `vercel.ts`, el rewrite `/api/agpe/(.*)` antes del de la SPA más `maxDuration` 60 s y exclusión de lo que no es de la API. Sin `pyproject.toml` en la raíz, para que Vercel no cambie el framework de la web. Probado en un entorno limpio solo con `requirements.txt` (`/salud` 200; dependencias ≈128 MB, bajo el límite de 500 MB). Falta: medir en el preview real tamaño, arranque en frío y una liquidación con sesión | en curso |
+| 4.4 | Despliegue en preview de Vercel: tamaño del paquete y arranque en frío (decide Vercel vs. Cloud Run). Preparado: `api/agpe.py` (agrega `agpe/src` al path y expone la `app`), `requirements.txt` en la raíz exportado de `agpe/uv.lock` (sin dependencias de desarrollo; una prueba avisa si se desincroniza), `.python-version` 3.12 y, en `vercel.ts`, el rewrite `/api/agpe/(.*)` antes del de la SPA más `maxDuration` 60 s y exclusión de lo que no es de la API. Sin `pyproject.toml` en la raíz, para que Vercel no cambie el framework de la web. Probado en un entorno limpio solo con `requirements.txt` (`/salud` 200; dependencias ≈128 MB, bajo el límite de 500 MB). Medido en el preview (2026-12-17): función de 81,9 MB (Python 3.12, IAD1, ≤ 60 s); arranque en frío ≈ 4,8 s (instala dependencias en ≈ 0,7–1,1 s) y ≈ 150–250 ms en caliente; rewrite, 404, 413 de 2 MB, `no-store` y CSP correctos; la web (`/`, `/blog`, `/liquidacionagpe`) y `/api/contact` sin cambios; con `AGPE_SUPABASE_SECRET_KEY` en Preview y Production, `/sesion` y `/plantilla` piden sesión y un token falso se rechaza tras consultar el JWKS. **Decisión: se queda en Vercel** (no hace falta Cloud Run). Sesión real verificada en localhost con el proxy de Vite (`/sesion` 200 sin frontera, `/plantilla` 200 con el .xlsx, mes futuro 422, `/liquidar` 409 `sin_frontera`). No se prueba en los previews: en los previews el CAPTCHA falla con el error 110200 porque `*.vercel.app` no está en los dominios de Turnstile, y no se agrega porque cada preview tiene otro dominio | hecho |
 
 ### Fase 5 — Front: flujo completo · `pendiente`
 
@@ -429,9 +429,10 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | `src/router.tsx` | Una ruta lazy `/liquidacionagpe/*` | hecho (2.5) |
 | `vercel.ts` (CSP) | `https://challenges.cloudflare.com` en `script-src` y `frame-src` para Turnstile (aprobado por Andrés) | hecho (2.5) |
 | `src/components/Turnstile/`, `src/pages/Admin/AdminLoginPage.tsx` | Widget de CAPTCHA compartido; el login del admin envía el token, porque Supabase lo exige en todo el proyecto (aprobado por Andrés) | hecho (2.5) |
-| `vercel.ts` | Rewrite `/api/agpe/(.*)` antes del fallback SPA y configuración de la función Python (la CSP ya permite el Supabase de la web) | 4.4 |
-| `requirements.txt` y `.python-version` en la raíz; `api/agpe.py` | Dependencias y punto de entrada de la función Python (sin `pyproject.toml` en la raíz) | 4.4 |
-| `.github/workflows/` | `agpe-python.yml` (pytest + ruff). Ya no hay cron de XM (D-023) | 4 |
+| `vercel.ts` | Rewrite `/api/agpe/(.*)` antes del fallback SPA y configuración de la función Python (la CSP ya permite el Supabase de la web) (aprobado por Andrés) | hecho (4.4) |
+| `requirements.txt` y `.python-version` en la raíz; `api/agpe.py` | Dependencias y punto de entrada de la función Python (sin `pyproject.toml` en la raíz) | hecho (4.4) |
+| `vite.config.ts` | Proxy de desarrollo `/api/agpe` → `127.0.0.1:8077` (o `AGPE_API_PUERTO`); no afecta el build ni producción (aprobado por Andrés) | hecho (inicio de la Fase 5) |
+| `.github/workflows/` | `agpe-python.yml` (pytest + ruff). Ya no hay cron de XM (D-023) | pendiente (estaba en la Fase 4) |
 | `.env.example` | Variables nuevas (ver abajo) | cada fase |
 | `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` al sitemap y quizá un enlace en el header | 7 |
 | Supabase (proyecto de la web) | Esquema `agpe` (hecho, 2.2), esquema expuesto en la Data API (2.4), registro público con CAPTCHA (2.5), `supabase/config.toml` y README (hecho) | 2.2–2.5 |
@@ -460,7 +461,7 @@ AGPE_HABILITAR_MCM=false
 |---|---|---|---|
 | D-001 | 2026-12-17 | El front vive en el SPA actual, en un chunk lazy bajo `/liquidacionagpe/*`, con tokens y componentes existentes. | aprobada |
 | D-002 | 2026-12-17 | ~~Proyecto de Supabase separado~~ → **proyecto de la web con esquema `agpe`** (límite de 2 proyectos gratuitos). Registro público con CAPTCHA en 2.5; el admin sigue protegido por `app_metadata.role`. | aprobada (revisada) |
-| D-003 | 2026-12-17 | API FastAPI como Vercel Python Function en el mismo proyecto (`/api/agpe/*`), en el **plan Hobby**. Alternativa: Cloud Run. Se valida en 4.4. | aprobada |
+| D-003 | 2026-12-17 | API FastAPI como Vercel Python Function en el mismo proyecto (`/api/agpe/*`), en el **plan Hobby**. Alternativa: Cloud Run. Validada en 4.4: se queda en Vercel. | aprobada |
 | D-004 | 2026-12-17 | Resend para el PDF y como SMTP de Supabase Auth; PDF con fpdf2. Se verifica el dominio `andresbadillo.co`. Resend no puede enviar desde una dirección de Gmail, así que el remitente será una dirección del dominio (propuesta: `liquidacion@andresbadillo.co`) con *responder a* el correo personal de Andrés. El reenvío de `contacto@andresbadillo.co` a su bandeja (Cloudflare Email Routing o ImprovMX, gratis) se decide en 2.4. | aprobada, detalle en 2.4 |
 | D-005 | 2026-12-17 | ~~Job de XM en GitHub Actions~~ → reemplazado por D-023. API REST de XM directa; `pydataxm` solo para consultar el catálogo (falla en Python 3.14). | aprobada (revisada) |
 | D-006 | 2026-12-17 | Asignación de Exc2 cronológica por defecto (Anexo 4, `hx`/EEHA); `prorrata` como alternativa configurable. | aprobada |
