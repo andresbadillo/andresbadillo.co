@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 y 1 hechas (motor `agpe_core` con 173 pruebas). Sigue la Fase 2, que empieza por crear el proyecto de Supabase **con aprobación de Andrés**.
+**Estado actual:** Fases 0 y 1 hechas (motor `agpe_core` con 173 pruebas). Fase 2 en curso: esquema `agpe` creado en el proyecto de Supabase de la web, con RLS y pruebas (2.1–2.3). Sigue 2.4 (configuración de Auth).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -49,7 +49,7 @@ Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña es
 ```mermaid
 flowchart LR
   U[Usuario] -->|SPA /liquidacionagpe/*| W[Web en Vercel\nReact + Vite]
-  W -->|Auth: OTP, Google, Microsoft\nlectura con RLS| S[(Supabase AGPE\nAuth + Postgres)]
+  W -->|Auth: OTP, Google, Microsoft\nlectura con RLS| S[(Supabase de la web\nAuth + esquema agpe)]
   W -->|POST /api/agpe/liquidar\nJWT de Supabase| A[API FastAPI\nVercel Python Function]
   A -->|agpe_core| A
   A -->|lee precios, frontera\nescribe totales| S
@@ -84,13 +84,22 @@ flowchart LR
 
 ### 2.2 Autenticación y base de datos (Supabase)
 
-**Recomendación: un proyecto de Supabase nuevo y separado, solo para AGPE** (plan gratuito).
+**Decisión (D-002, revisada el 2026-12-17): el proyecto de Supabase de la web (`andresbadillo-web`), con un esquema propio `agpe`.**
 
-- El proyecto actual tiene el registro público apagado a propósito para proteger el admin. Abrirlo mezclaría usuarios públicos con la cuenta de administración y cambiaría ajustes que son de todo el proyecto (SMTP, proveedores, URLs de redirección, límites).
-- Separa datos personales (Ley 1581 de 2012) del contenido del blog.
-- Coste: el plan gratuito admite dos proyectos activos por organización. Un proyecto gratuito se pausa tras 7 días sin actividad; el job diario de XM lo mantiene activo.
-- Implica: crear el proyecto, añadir su origen al `connect-src` de la CSP en `vercel.ts` y nuevas variables en Vercel. **Necesita tu aprobación.**
-- Alternativa: usar el proyecto actual habilitando el registro público. Menos piezas, pero cambia la postura de seguridad del admin.
+Se intentó un proyecto separado, pero la cuenta llegó al límite de 2 proyectos gratuitos activos. Se revisó el proyecto de la web antes de compartirlo:
+
+- Toda escritura en `public` (`posts`, `projects` y sus funciones) exige `app_metadata.role = 'admin'`, que un usuario no puede asignarse. Hay pruebas pgTAP que lo cubren (`supabase/tests/posts_rls.sql`).
+- El admin entra con contraseña y la ruta del panel rechaza a quien no sea admin. No hay buckets de Storage.
+
+Cómo queda:
+
+- Tablas en el esquema `agpe`, aisladas de `public`. Migraciones en `supabase/migrations/` (archivos `*_agpe_*.sql`) y pruebas en `supabase/tests/agpe_rls.sql`, incluida una que confirma que un usuario de la herramienta no escribe en `posts` ni en `projects`.
+- El esquema `agpe` debe estar en *Exposed schemas* de la Data API (local: `supabase/config.toml`).
+- El registro público se habilita en 2.5, cuando exista el login de la herramienta, con CAPTCHA (Cloudflare Turnstile). Hasta entonces sigue cerrado.
+- El cliente de la herramienta usa un `storageKey` propio para no pisar la sesión del admin.
+- Comparte con la web: plantillas y SMTP de correo, URLs de redirección, límites del plan gratuito y copias de seguridad. Las visitas a la web mantienen el proyecto activo.
+- La CSP de `vercel.ts` ya permite este origen: no hay que cambiarla.
+- Si un día hace falta separarlo, el esquema `agpe` se exporta completo; los usuarios de Auth requieren migración aparte.
 
 Métodos de entrada (todos con Supabase Auth):
 
@@ -111,7 +120,6 @@ agpe/                      # todo lo Python y el Supabase de la herramienta
   src/agpe_api/            # FastAPI (depende de agpe_core)
   src/agpe_xm/             # cargador de precios de XM
   tests/                   # pytest
-  supabase/                # migraciones y pruebas RLS del proyecto AGPE (supabase --workdir agpe)
 api/agpe.py                # entrada de Vercel: expone la app ASGI de agpe_api
 ```
 
@@ -170,7 +178,7 @@ Métricas verificadas en el catálogo de XM (`ListadoMetricas`) y con datos real
 | MC (MCm) | `MC` | Sistema | mensual | COP/kWh | 332,71 (nov-2026) |
 | Agentes (comercializadores y OR) | `ListadoAgentes` | Sistema | lista | — | actividad `COMERCIALIZACIÓN` / `DISTRIBUCIÓN`, estado |
 
-### 2.6 Modelo de datos (proyecto Supabase AGPE, RLS en todas las tablas)
+### 2.6 Modelo de datos (esquema `agpe`, RLS en todas las tablas)
 
 | Tabla | Columnas principales | RLS |
 |---|---|---|
@@ -348,11 +356,11 @@ Estados: `pendiente`, `en curso`, `hecho`.
 
 | # | Subfase | Estado |
 |---|---|---|
-| 2.1 | Crear el proyecto AGPE (**con tu aprobación**) y `agpe/supabase/` | pendiente |
-| 2.2 | Migraciones: tablas, restricciones (≤ 100 kW, unicidades), trigger de `perfiles`, RLS y grants | pendiente |
-| 2.3 | Pruebas de RLS con pgTAP (cada usuario solo lo suyo; precios solo lectura; frontera inmutable) | pendiente |
-| 2.4 | Auth: SMTP de Resend, plantilla OTP, Google y Microsoft (`azure`, `common`), URLs de redirección; guía paso a paso en `docs/liquidacion-agpe/` | pendiente |
-| 2.5 | Cliente Supabase de la herramienta, login, callback y pantalla de consentimiento con versión de política | pendiente |
+| 2.1 | Proyecto: se usa el de la web con el esquema `agpe` (D-002 revisada) | hecho |
+| 2.2 | Migraciones: tablas, restricciones (≤ 100 kW, unicidades), trigger de `perfiles`, RLS y grants (`supabase/migrations/20261217165849_agpe_schema.sql`, aplicada) | hecho |
+| 2.3 | Pruebas de RLS con pgTAP (cada usuario solo lo suyo; precios solo lectura; frontera inmutable; sin permisos sobre la web): `supabase/tests/agpe_rls.sql`, 34 pruebas. Se ejecutaron contra la base real en una transacción revertida, antes de aplicar la migración | hecho |
+| 2.4 | Auth: exponer el esquema `agpe` en la Data API, SMTP de Resend, plantilla OTP, Google y Microsoft (`azure`, `common`), URLs de redirección; guía paso a paso en `docs/liquidacion-agpe/` | pendiente |
+| 2.5 | Cliente Supabase de la herramienta (`storageKey` propio), login, callback y consentimiento con versión de política; **habilitar el registro público con CAPTCHA** | pendiente |
 
 ### Fase 3 — Carga de precios de XM · `pendiente`
 
@@ -415,12 +423,12 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | Archivo o servicio | Cambio | Cuándo |
 |---|---|---|
 | `src/router.tsx` | Una ruta lazy `/liquidacionagpe/*` | 5.1 (2.5 para login) |
-| `vercel.ts` | Origen del Supabase AGPE en `connect-src`; rewrite `/api/agpe/(.*)` antes del fallback SPA; configuración de la función Python | 2.5 y 4.4 |
+| `vercel.ts` | Rewrite `/api/agpe/(.*)` antes del fallback SPA y configuración de la función Python (la CSP ya permite el Supabase de la web) | 4.4 |
 | `pyproject.toml` / `requirements.txt` en la raíz | Solo si Vercel lo exige para la función Python | 4.4 |
 | `.github/workflows/` | `agpe-xm.yml` (cron) y `agpe-python.yml` (pytest + ruff) | 1.4 y 3.3 |
 | `.env.example` | Variables nuevas (ver abajo) | cada fase |
 | `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` al sitemap y quizá un enlace en el header | 7 |
-| Supabase | Proyecto nuevo (gratuito) | 2.1 |
+| Supabase (proyecto de la web) | Esquema `agpe` (hecho, 2.2), esquema expuesto en la Data API (2.4), registro público con CAPTCHA (2.5), `supabase/config.toml` y README (hecho) | 2.2–2.5 |
 | Google Cloud / Microsoft Entra | Cliente OAuth y registro de app (gratuitos) | 2.4 |
 | Resend | Verificar dominio y SMTP de Auth | 2.4 |
 | Vercel y GitHub | Variables de entorno y *secrets* | 2–4 |
@@ -428,10 +436,8 @@ Estados: `pendiente`, `en curso`, `hecho`.
 Variables previstas (nombres, sin valores):
 
 ```
-# Front (públicas)
-VITE_AGPE_SUPABASE_URL=
-VITE_AGPE_SUPABASE_PUBLISHABLE_KEY=
-# API (solo servidor)
+# Front (públicas): reutiliza VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY de la web
+# API (solo servidor). Apuntan al mismo proyecto; nombres propios por si un día se separa.
 AGPE_SUPABASE_URL=
 AGPE_SUPABASE_SECRET_KEY=
 AGPE_RESEND_FROM=
@@ -448,7 +454,7 @@ AGPE_HABILITAR_MCM=false
 | ID | Fecha | Decisión | Estado |
 |---|---|---|---|
 | D-001 | 2026-12-17 | El front vive en el SPA actual, en un chunk lazy bajo `/liquidacionagpe/*`, con tokens y componentes existentes. | aprobada |
-| D-002 | 2026-12-17 | Proyecto de Supabase separado para AGPE, en la **misma organización** que el proyecto de la web. | aprobada |
+| D-002 | 2026-12-17 | ~~Proyecto de Supabase separado~~ → **proyecto de la web con esquema `agpe`** (límite de 2 proyectos gratuitos). Registro público con CAPTCHA en 2.5; el admin sigue protegido por `app_metadata.role`. | aprobada (revisada) |
 | D-003 | 2026-12-17 | API FastAPI como Vercel Python Function en el mismo proyecto (`/api/agpe/*`), en el **plan Hobby**. Alternativa: Cloud Run. Se valida en 4.4. | aprobada |
 | D-004 | 2026-12-17 | Resend para el PDF y como SMTP de Supabase Auth; PDF con fpdf2. Se verifica el dominio `andresbadillo.co`. Resend no puede enviar desde una dirección de Gmail, así que el remitente será una dirección del dominio (propuesta: `liquidacion@andresbadillo.co`) con *responder a* el correo personal de Andrés. El reenvío de `contacto@andresbadillo.co` a su bandeja (Cloudflare Email Routing o ImprovMX, gratis) se decide en 2.4. | aprobada, detalle en 2.4 |
 | D-005 | 2026-12-17 | Job de XM en GitHub Actions con la API REST de XM directa; `pydataxm` solo para consultar el catálogo (falla en Python 3.14). | aprobada |

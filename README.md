@@ -43,7 +43,9 @@ Los formularios de la home y de `/contact` envían a `api/contact.ts`, una funci
 
 - El blog mantiene lectura pública mediante RLS.
 - Las escrituras requieren un JWT con `app_metadata.role = "admin"`.
-- No existe registro público. Las cuentas administrativas se crean manualmente.
+- Las cuentas administrativas se crean manualmente y son las únicas con `app_metadata.role = "admin"` (un usuario no puede asignárselo).
+- La herramienta Liquidación AGPE (`/liquidacionagpe`) comparte este proyecto de Supabase: sus datos viven en el esquema `agpe`, con RLS propio, y cuando se habilite el registro público sus usuarios no tendrán ningún permiso sobre `posts` ni `projects`. Pruebas en `supabase/tests/agpe_rls.sql`; detalle en `docs/liquidacion-agpe/ROADMAP.md`.
+- Toda tabla nueva debe exigir el rol de admin para escribir, nunca solo `authenticated`.
 - El panel está en `/admin/login`; no aparece en la navegación pública.
 - Todos los posts guardados son públicos y la eliminación es definitiva, con confirmación.
 - Nunca uses una clave `sb_secret_` o `service_role` en variables `VITE_*`.
