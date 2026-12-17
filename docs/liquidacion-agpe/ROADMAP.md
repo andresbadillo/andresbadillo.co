@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0, 1 y 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`, carga inicial corrida el 2026-12-17; 221 pruebas). Fase 2: 2.1–2.4 hechas; 2.5 en curso (código hecho; faltan los pasos en paneles: Turnstile, registro público y app de Google). P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Sigue la Fase 4 (API). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -356,7 +356,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 1.4 | Pruebas: Imp = 0, Exp = 0, Exp = Imp, corte a mitad de hora, días faltantes, precios sobre y bajo el tope, horas sin PTB, `mcm`, contribución y AP en 0 % y 20 %, porcentajes fuera de rango, invariantes con datos aleatorios y **un caso completo calculado a mano** ([caso-a-mano.md](caso-a-mano.md), `tests/test_caso_a_mano.py`) | hecho |
 | 1.5 | Generación de la plantilla Excel tipada del mes (bytes en memoria) — se adelantó y se hizo junto con 1.2 | hecho |
 
-### Fase 2 — Supabase: esquema, RLS, autenticación y consentimiento · `pendiente`
+### Fase 2 — Supabase: esquema, RLS, autenticación y consentimiento · `hecho`
 
 | # | Subfase | Estado |
 |---|---|---|
@@ -364,7 +364,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 2.2 | Migraciones: tablas, restricciones (≤ 100 kW, unicidades), trigger de `perfiles`, RLS y grants (`supabase/migrations/20261217165849_agpe_schema.sql`, aplicada) | hecho |
 | 2.3 | Pruebas de RLS con pgTAP (cada usuario solo lo suyo; precios solo lectura; frontera inmutable; sin permisos sobre la web): `supabase/tests/agpe_rls.sql`, 34 pruebas. Se ejecutaron contra la base real en una transacción revertida, antes de aplicar la migración | hecho |
 | 2.4 | Auth: esquema `agpe` expuesto en la Data API; dominio `andresbadillo.co` verificado en Resend y SMTP propio (`liquidacion@andresbadillo.co`, probado); código OTP de 6 dígitos, 15 min, plantillas propias; Google (app en estado Prueba) y Microsoft (`azure`, `common`, `xms_edov`) activos. Guía: [guia-auth.md](guia-auth.md) | hecho |
-| 2.5 | Cliente Supabase de la herramienta (`storageKey` propio), login, callback y consentimiento con versión de política; política de datos publicada y, con ella, **publicar la app de Google** (exige página principal y política); **habilitar el registro público con CAPTCHA**, también en `/admin/login`. Hecho: cliente `agpe` (PKCE, `storageKey` `agpe-auth`), `/ingresar` (código de 6 dígitos, Google, Microsoft), `/auth/callback` (código OAuth y `token_hash`), `/consentimiento` (dos casillas, versión `2026-12-17-provisional`), `/politica-datos` provisional, guardián `AgpeRoute` y panel provisional; chunk propio de 21 kB. CAPTCHA Turnstile (`src/components/Turnstile`) en `/ingresar` y `/admin/login`, CSP con `challenges.cloudflare.com`, variable `VITE_TURNSTILE_SITE_KEY`. Falta, en paneles (guía bloques 10–14): crear el widget, activar el CAPTCHA, abrir el registro y, tras el merge, publicar la app de Google | en curso |
+| 2.5 | Cliente Supabase de la herramienta (`storageKey` propio), login, callback y consentimiento con versión de política; política de datos publicada y, con ella, **publicar la app de Google** (exige página principal y política); **habilitar el registro público con CAPTCHA**, también en `/admin/login`. Hecho: cliente `agpe` (PKCE, `storageKey` `agpe-auth`), `/ingresar` (código de 6 dígitos, Google, Microsoft), `/auth/callback` (código OAuth y `token_hash`), `/consentimiento` (dos casillas, versión `2026-12-17-provisional`), `/politica-datos` provisional, guardián `AgpeRoute` y panel provisional; chunk propio de 21 kB. CAPTCHA Turnstile (`src/components/Turnstile`) en `/ingresar` y `/admin/login`, CSP con `challenges.cloudflare.com`, variable `VITE_TURNSTILE_SITE_KEY`. En paneles: widget de Turnstile, CAPTCHA activo en Supabase, `VITE_TURNSTILE_SITE_KEY` en Vercel y registro público abierto (2026-12-17). Migración `agpe_perfiles_usuarios_previos`: perfil para los usuarios creados antes del esquema (el admin no lo tenía y su consentimiento fallaba). Probado en local: código por correo con usuario existente y nuevo, Microsoft con cuenta personal (correo confirmado), consentimiento, panel y `/admin/login` con CAPTCHA. **Queda tras el merge:** publicar la app de Google (guía, bloque 14) | hecho |
 
 ### Fase 3 — Precios de XM bajo demanda (ventana de 12 meses) · `hecho`
 
