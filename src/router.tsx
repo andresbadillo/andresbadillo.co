@@ -30,6 +30,9 @@ const AdminProjectEditorPage = lazy(() =>
   import("@/pages/Admin/AdminProjectEditorPage").then((m) => ({ default: m.AdminProjectEditorPage })),
 );
 
+/* Liquidación AGPE: chunk propio; su cliente de Supabase solo se crea al entrar a la herramienta. */
+const LiquidacionAgpe = lazy(() => import("@/features/liquidacionagpe/LiquidacionAgpe"));
+
 function AdminChunk({ children }: { children: ReactNode }) {
   return (
     <Suspense
@@ -66,6 +69,7 @@ export function AppRouter() {
         <Route path="/admin/projects/new" element={<AdminChunk><AdminProjectEditorPage mode="create" /></AdminChunk>} />
         <Route path="/admin/projects/:id/edit" element={<AdminChunk><AdminProjectEditorPage mode="edit" /></AdminChunk>} />
       </Route>
+      <Route path="/liquidacionagpe/*" element={<AdminChunk><LiquidacionAgpe /></AdminChunk>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

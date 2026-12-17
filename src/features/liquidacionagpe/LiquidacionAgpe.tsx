@@ -1,0 +1,30 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { CallbackPage } from "./paginas/CallbackPage";
+import { ConsentimientoPage } from "./paginas/ConsentimientoPage";
+import { IngresarPage } from "./paginas/IngresarPage";
+import { PanelPage } from "./paginas/PanelPage";
+import { PoliticaDatosPage } from "./paginas/PoliticaDatosPage";
+import { AgpeRoute } from "./sesion/AgpeRoute";
+import { SesionAgpeProvider } from "./sesion/SesionAgpe";
+
+/**
+ * Entrada de la herramienta, montada en /liquidacionagpe/* con lazy() desde src/router.tsx.
+ * Quien visita el resto del sitio no descarga este código ni crea el cliente de Supabase.
+ */
+export default function LiquidacionAgpe() {
+  return (
+    <SesionAgpeProvider>
+      <Routes>
+        <Route index element={<Navigate to="panel" replace />} />
+        <Route path="ingresar" element={<IngresarPage />} />
+        <Route path="auth/callback" element={<CallbackPage />} />
+        <Route path="consentimiento" element={<ConsentimientoPage />} />
+        <Route path="politica-datos" element={<PoliticaDatosPage />} />
+        <Route element={<AgpeRoute />}>
+          <Route path="panel" element={<PanelPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="panel" replace />} />
+      </Routes>
+    </SesionAgpeProvider>
+  );
+}

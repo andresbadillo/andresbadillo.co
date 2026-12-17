@@ -14,6 +14,9 @@ if (parsedSupabaseUrl.protocol !== "https:") {
   throw new Error("VITE_SUPABASE_URL must use HTTPS for Vercel deployments.");
 }
 
+// CAPTCHA de Supabase Auth (Cloudflare Turnstile): su script y su iframe.
+const turnstileOrigin = "https://challenges.cloudflare.com";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -21,11 +24,11 @@ const contentSecurityPolicy = [
   "font-src 'self' data:",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "frame-src https://www.linkedin.com",
+  `frame-src https://www.linkedin.com ${turnstileOrigin}`,
   "img-src 'self' data:",
   "manifest-src 'self'",
   "object-src 'none'",
-  "script-src 'self'",
+  `script-src 'self' ${turnstileOrigin}`,
   "style-src 'self' 'unsafe-inline'",
   "upgrade-insecure-requests",
 ].join("; ");

@@ -1,0 +1,186 @@
+/*
+ * Estilos de la herramienta /liquidacionagpe. Solo tokens del sistema de diseño (DESIGN.md):
+ * mismas piezas que el login del admin y el formulario de contacto. Regla 5: lo que se pulsa es
+ * píldora y la acción secundaria es un enlace (.enlace).
+ */
+
+.pagina {
+  padding-top: clamp(5.5rem, 11vw, 8rem);
+  padding-bottom: clamp(3rem, 7vw, 5rem);
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.subtitulo {
+  max-width: 42rem;
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--space-4);
+  width: min(31rem, 100%);
+  margin-top: var(--space-6);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0.62rem 1.4rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton:hover,
+.boton:focus-visible {
+  color: var(--on-accent);
+  filter: brightness(1.06);
+}
+
+.boton:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+.enlace {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.enlace:hover,
+.enlace:focus-visible {
+  color: var(--accent-text);
+  text-decoration-color: currentColor;
+}
+
+.enlace:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+.separador {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.proveedores {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.codigo {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  letter-spacing: 0.4em;
+}
+
+.casilla {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  max-width: 42rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.bloque {
+  margin-top: var(--space-4);
+}
+
+.nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.exito {
+  margin: 0;
+  color: var(--success-text);
+}
+
+/* Política de datos: mismo ancho de lectura que /privacy-policy. */
+.documento {
+  max-width: 780px;
+
+  h2 {
+    margin-top: 2rem;
+  }
+
+  li + li {
+    margin-top: var(--space-1);
+  }
+}
+
+.meta {
+  margin-top: var(--space-3);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.provisional {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}

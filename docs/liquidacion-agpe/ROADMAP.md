@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0, 1 y 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`, carga inicial corrida el 2026-12-17; 221 pruebas). Fase 2: 2.1–2.4 hechas; sigue 2.5 (login). P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0, 1 y 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`, carga inicial corrida el 2026-12-17; 221 pruebas). Fase 2: 2.1–2.4 hechas; 2.5 en curso (código hecho; faltan los pasos en paneles: Turnstile, registro público y app de Google). P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -364,7 +364,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 2.2 | Migraciones: tablas, restricciones (≤ 100 kW, unicidades), trigger de `perfiles`, RLS y grants (`supabase/migrations/20261217165849_agpe_schema.sql`, aplicada) | hecho |
 | 2.3 | Pruebas de RLS con pgTAP (cada usuario solo lo suyo; precios solo lectura; frontera inmutable; sin permisos sobre la web): `supabase/tests/agpe_rls.sql`, 34 pruebas. Se ejecutaron contra la base real en una transacción revertida, antes de aplicar la migración | hecho |
 | 2.4 | Auth: esquema `agpe` expuesto en la Data API; dominio `andresbadillo.co` verificado en Resend y SMTP propio (`liquidacion@andresbadillo.co`, probado); código OTP de 6 dígitos, 15 min, plantillas propias; Google (app en estado Prueba) y Microsoft (`azure`, `common`, `xms_edov`) activos. Guía: [guia-auth.md](guia-auth.md) | hecho |
-| 2.5 | Cliente Supabase de la herramienta (`storageKey` propio), login, callback y consentimiento con versión de política; política de datos publicada y, con ella, **publicar la app de Google** (exige página principal y política); **habilitar el registro público con CAPTCHA**, también en `/admin/login` | pendiente |
+| 2.5 | Cliente Supabase de la herramienta (`storageKey` propio), login, callback y consentimiento con versión de política; política de datos publicada y, con ella, **publicar la app de Google** (exige página principal y política); **habilitar el registro público con CAPTCHA**, también en `/admin/login`. Hecho: cliente `agpe` (PKCE, `storageKey` `agpe-auth`), `/ingresar` (código de 6 dígitos, Google, Microsoft), `/auth/callback` (código OAuth y `token_hash`), `/consentimiento` (dos casillas, versión `2026-12-17-provisional`), `/politica-datos` provisional, guardián `AgpeRoute` y panel provisional; chunk propio de 21 kB. CAPTCHA Turnstile (`src/components/Turnstile`) en `/ingresar` y `/admin/login`, CSP con `challenges.cloudflare.com`, variable `VITE_TURNSTILE_SITE_KEY`. Falta, en paneles (guía bloques 10–14): crear el widget, activar el CAPTCHA, abrir el registro y, tras el merge, publicar la app de Google | en curso |
 
 ### Fase 3 — Precios de XM bajo demanda (ventana de 12 meses) · `hecho`
 
@@ -426,7 +426,9 @@ Estados: `pendiente`, `en curso`, `hecho`.
 
 | Archivo o servicio | Cambio | Cuándo |
 |---|---|---|
-| `src/router.tsx` | Una ruta lazy `/liquidacionagpe/*` | 5.1 (2.5 para login) |
+| `src/router.tsx` | Una ruta lazy `/liquidacionagpe/*` | hecho (2.5) |
+| `vercel.ts` (CSP) | `https://challenges.cloudflare.com` en `script-src` y `frame-src` para Turnstile (aprobado por Andrés) | hecho (2.5) |
+| `src/components/Turnstile/`, `src/pages/Admin/AdminLoginPage.tsx` | Widget de CAPTCHA compartido; el login del admin envía el token, porque Supabase lo exige en todo el proyecto (aprobado por Andrés) | hecho (2.5) |
 | `vercel.ts` | Rewrite `/api/agpe/(.*)` antes del fallback SPA y configuración de la función Python (la CSP ya permite el Supabase de la web) | 4.4 |
 | `pyproject.toml` / `requirements.txt` en la raíz | Solo si Vercel lo exige para la función Python | 4.4 |
 | `.github/workflows/` | `agpe-python.yml` (pytest + ruff). Ya no hay cron de XM (D-023) | 4 |

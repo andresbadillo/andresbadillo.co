@@ -1,4 +1,4 @@
-# Guía 2.4 — Configuración de autenticación
+# Guía de autenticación (2.4 y 2.5)
 
 Pasos que haces tú en los paneles de Supabase, Vercel (DNS), Resend, Google Cloud y Microsoft Entra. Ninguno tiene costo. Al terminar cada bloque, marca la casilla y avísame. Lo que se pueda verificar desde aquí (DNS, esquema expuesto) lo compruebo yo.
 
@@ -15,7 +15,7 @@ Pasos que haces tú en los paneles de Supabase, Vercel (DNS), Resend, Google Clo
 **Dos cosas que todavía NO se activan** (se hacen en 2.5, cuando exista el login de la herramienta):
 
 1. **«Allow new users to sign up»** sigue apagado. Mientras esté apagado, nadie puede crear cuenta, ni por correo ni por Google o Microsoft. Por eso puedes configurar todo lo de esta guía sin exponer nada.
-2. **CAPTCHA (Turnstile).** Según el código de Supabase Auth, al activarlo también lo exige el inicio de sesión con contraseña, es decir, **el login del admin de la web**. Antes de activarlo hay que poner el widget también en `/admin/login`, o te quedas sin entrar. Lo verificamos y lo hacemos juntos en 2.5.
+2. **CAPTCHA (Turnstile).** Según el código de Supabase Auth, al activarlo también lo exige el inicio de sesión con contraseña, es decir, **el login del admin de la web**. Antes de activarlo hay que poner el widget también en `/admin/login`, o te quedas sin entrar. Ya está hecho en 2.5: ver bloques 10 a 13.
 
 **Secretos:** el secreto de Google, el de Microsoft y la clave de Resend van **solo en el panel de Supabase**. No los pegues en el chat, en el repo ni en `.env`.
 
@@ -180,3 +180,61 @@ Cuando termines, escríbeme qué bloques quedaron listos. Yo verifico:
 - los registros DNS de Resend (consulta pública de DNS).
 
 El resto (SMTP, plantillas, proveedores) se prueba de punta a punta en 2.5, con el login de la herramienta.
+
+---
+
+# Guía 2.5 — CAPTCHA, registro público y app de Google
+
+El código ya está listo: el widget de Turnstile aparece en `/liquidacionagpe/ingresar` y en `/admin/login`, y la CSP de `vercel.ts` permite `https://challenges.cloudflare.com`. Sin `VITE_TURNSTILE_SITE_KEY` el widget no se muestra, así que nada cambia hasta que hagas estos pasos. Ninguno tiene costo.
+
+**Orden importante.** Cuando actives el CAPTCHA en Supabase (bloque 12), **todo** inicio de sesión del proyecto lo exige, también el del admin. La web en producción todavía no envía el token hasta que hagas el merge, así que desde ese momento **no podrás entrar a `andresbadillo.co/admin` hasta el merge** (en el localhost sí). Las páginas públicas y el blog no se afectan. Si lo necesitas antes, apagas el CAPTCHA y vuelves a entrar.
+
+## 10. Cloudflare: crear el widget de Turnstile
+
+En [dash.cloudflare.com](https://dash.cloudflare.com) (si no tienes cuenta, crea una gratis; no hace falta pasar el dominio a Cloudflare) → **Turnstile** → **Add widget**:
+
+- [ ] **Widget name**: `andresbadillo.co auth`.
+- [ ] **Hostnames**: `andresbadillo.co` (cubre también `www`) y `localhost`. Si Cloudflare no acepta `localhost`, avísame: probaremos en local de otra forma.
+- [ ] **Widget Mode**: **Managed**.
+- [ ] **Pre-clearance**: **No**.
+- [ ] Crea el widget. Quedan dos claves:
+  - **Site Key** (pública): va en el bloque 11;
+  - **Secret Key**: va **solo** en Supabase (bloque 12). No la pegues en el chat, en el repo ni en `.env`.
+
+## 11. La clave pública en `.env` y en Vercel
+
+- [ ] En tu `.env` local agrega `VITE_TURNSTILE_SITE_KEY=<Site Key>` y reinicia el localhost (o avísame y lo reinicio yo).
+- [ ] En **Vercel → Project → Settings → Environment Variables** crea `VITE_TURNSTILE_SITE_KEY` con la misma Site Key, en **Production** y **Preview**.
+
+Los previews de Vercel (`*.vercel.app`) no están en la lista de hostnames del widget: allí el CAPTCHA fallará y no se podrá iniciar sesión. Es a propósito; se prueba en el localhost y en producción.
+
+## 12. Supabase: activar el CAPTCHA
+
+**Authentication → Attack Protection**
+
+- [ ] **Enable CAPTCHA protection**: activar.
+- [ ] **Choose CAPTCHA Provider**: **Turnstile by Cloudflare**.
+- [ ] **CAPTCHA secret**: la Secret Key del bloque 10. Guardar.
+
+Avísame y lo pruebo contigo en el localhost: pedir un código en `/liquidacionagpe/ingresar` y entrar al admin en `/admin/login`.
+
+## 13. Supabase: abrir el registro
+
+Solo después de comprobar el bloque 12.
+
+**Authentication → Sign In / Providers**
+
+- [ ] **Allow new users to sign up**: activar.
+- [ ] **Allow anonymous sign-ins**: debe seguir **apagado**.
+- [ ] **Allow manual linking**: debe seguir **apagado**.
+
+Una cuenta nueva no tiene permisos sobre la web: el admin depende de `app_metadata.role = 'admin'`, que un usuario no puede modificar, y las políticas RLS solo le dejan ver lo suyo en el esquema `agpe`.
+
+## 14. Google: publicar la app (después del merge)
+
+Google exige que la página principal y la política estén en línea en el dominio verificado. Mientras tanto, solo tú (usuario de prueba) puedes entrar con Google.
+
+Cuando `andresbadillo.co/liquidacionagpe/politica-datos` esté en producción, en **Google Auth Platform**:
+
+- [ ] **Branding**: página principal `https://andresbadillo.co/liquidacionagpe/ingresar`; política de privacidad `https://andresbadillo.co/liquidacionagpe/politica-datos`. Guardar.
+- [ ] **Audience → Publish app**. Con solo `email`, `profile` y `openid` (permisos no sensibles) no hace falta la revisión completa de Google. Si te pide verificar la marca (nombre y logo), sigue el asistente y avísame.
