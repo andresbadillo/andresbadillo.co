@@ -2,8 +2,10 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { CallbackPage } from "./paginas/CallbackPage";
 import { ConsentimientoPage } from "./paginas/ConsentimientoPage";
 import { IngresarPage } from "./paginas/IngresarPage";
+import { InicioPage } from "./paginas/InicioPage";
 import { PanelPage } from "./paginas/PanelPage";
 import { PoliticaDatosPage } from "./paginas/PoliticaDatosPage";
+import { RUTAS } from "./lib/rutas";
 import { AgpeRoute } from "./sesion/AgpeRoute";
 import { SesionAgpeProvider } from "./sesion/SesionAgpe";
 
@@ -15,7 +17,7 @@ export default function LiquidacionAgpe() {
   return (
     <SesionAgpeProvider>
       <Routes>
-        <Route index element={<Navigate to="panel" replace />} />
+        <Route index element={<InicioPage />} />
         <Route path="ingresar" element={<IngresarPage />} />
         <Route path="auth/callback" element={<CallbackPage />} />
         <Route path="consentimiento" element={<ConsentimientoPage />} />
@@ -23,7 +25,7 @@ export default function LiquidacionAgpe() {
         <Route element={<AgpeRoute />}>
           <Route path="panel" element={<PanelPage />} />
         </Route>
-        <Route path="*" element={<Navigate to="panel" replace />} />
+        <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />
       </Routes>
     </SesionAgpeProvider>
   );

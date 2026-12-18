@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 en curso (5.1 hecha). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 en curso (5.1 y 5.2 hechas). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -389,7 +389,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | # | Subfase | Estado |
 |---|---|---|
 | 5.1 | Ruta lazy, guardián `AgpeRoute` y estructura de `src/features/liquidacionagpe/`. Hecho: ruta, guardián y estructura venían de la 2.5; se agrega `lib/api.ts` (cliente de `/api/agpe`: JWT de la sesión en cada llamada, `no-store`, errores de la API o de Vercel como `ErrorApiAgpe` con mensaje en español y `Retry-After`; `leerSesionApi`, `descargarPlantilla`, `liquidarMes`, `guardarArchivo`) y el proxy de Vite. Turnstile: los errores de configuración (110xxx y 400xxx, p. ej. dominio no autorizado) ya no se reintentan en bucle y muestran un mensaje claro en el ingreso de la herramienta y del admin. Prettier aplicado a los archivos de la herramienta. 23 pruebas nuevas | hecho |
-| 5.2 | Landing con ejemplo de resultado | pendiente |
+| 5.2 | Landing con ejemplo de resultado. Hecho: `/liquidacionagpe` es pública e indexable (antes redirigía al panel): para quién es, cómo funciona, botón «Liquidar mi energía» («Ir a mi panel» con sesión) y una tarjeta con el ejemplo de una casa de 5 kW en noviembre de 2026, calculado con el motor y los precios reales (`lib/ejemplo.ts`), con el aviso «Cálculo de referencia». Componente `TablaDesglose` (lo reutiliza el resultado en 5.6) y `lib/formato.ts` (kWh y pesos en formato colombiano). Las rutas desconocidas vuelven a la landing. Probado en tema oscuro y claro, escritorio y móvil (375 px). 7 pruebas nuevas | hecho |
 | 5.3 | Registro de frontera con filtros (≤ 100 kW, precio pactado) y enlace de contacto para otra frontera | pendiente |
 | 5.4 | Panel e historial | pendiente |
 | 5.5 | Nueva liquidación: mes, plantilla, carga, CU y Cvm,i,j, contribución y AP, validaciones | pendiente |
@@ -407,7 +407,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 
 | # | Subfase | Estado |
 |---|---|---|
-| 7.1 | Página de metodología: fórmulas, fuentes, supuestos, asignación y tope | pendiente |
+| 7.1 | Página de metodología: fórmulas, fuentes, supuestos, asignación y tope; enlazarla desde la landing y desde el aviso del resultado | pendiente |
 | 7.2 | Política de tratamiento de datos provisional («pendiente de revisión legal») | pendiente |
 | 7.3 | Pruebas de punta a punta con el stack local (OTP real en el buzón local de Supabase) y lista de verificación manual para Google y Microsoft | pendiente |
 

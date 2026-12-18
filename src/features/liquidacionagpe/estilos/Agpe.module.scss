@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints" as bp;
+
 /*
  * Estilos de la herramienta /liquidacionagpe. Solo tokens del sistema de diseño (DESIGN.md):
  * mismas piezas que el login del admin y el formulario de contacto. Regla 5: lo que se pulsa es
@@ -183,4 +185,93 @@
   background: var(--card);
   color: var(--fg);
   box-shadow: var(--shadow);
+}
+
+/* --- Landing (5.2) y desglose ---------------------------------------------------------- */
+
+.seccion {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+/* Igual que el título de sección del sitio: --muted, 500 (DESIGN.md, Tipografía). */
+.tituloSeccion {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 500;
+}
+
+.lista {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 42rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(var(--space-6), 5vw, 3.5rem);
+  align-items: start;
+
+  @media (max-width: bp.$lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tarjeta {
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--space-2) 0;
+    vertical-align: baseline;
+  }
+
+  th {
+    padding-right: var(--space-4);
+    color: var(--muted);
+    font-weight: 400;
+    text-align: left;
+  }
+
+  td {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.filaDestacada th,
+.filaDestacada td {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.filaTotal th,
+.filaTotal td {
+  padding-top: var(--space-4);
+  color: var(--fg);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.filaTotal td {
+  color: var(--accent-text);
+}
+
+.aviso {
+  margin: var(--space-4) 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
 }
