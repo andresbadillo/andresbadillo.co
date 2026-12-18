@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { SaludoPanel } from "../componentes/SaludoPanel";
 import { TablaHistorial } from "../componentes/TablaHistorial";
 import { TarjetaFrontera } from "../componentes/TarjetaFrontera";
+import { precalentarApi } from "../lib/api";
 import { leerHistorial, type LiquidacionResumen } from "../lib/panel";
 import { RUTAS } from "../lib/rutas";
 import { useSesionAgpe } from "../sesion/SesionAgpe";
@@ -28,6 +29,10 @@ export function PanelPage() {
   }, []);
 
   useEffect(cargarHistorial, [cargarHistorial]);
+  // Desde el panel se suele ir a «Nueva liquidación»: la API arranca mientras tanto (8.2).
+  useEffect(() => {
+    precalentarApi();
+  }, []);
 
   return (
     <section className={`container ${estilos.pagina}`}>

@@ -1,10 +1,11 @@
 import { Seo } from "@/components/Seo/Seo";
 import controls from "@/styles/formControls.module.scss";
-import { useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   descargarPlantilla,
   guardarArchivo,
+  precalentarApi,
   liquidarMes,
   revisarArchivo,
   type RespuestaRevision,
@@ -52,6 +53,11 @@ export function NuevaPage() {
   const [errores, setErrores] = useState<ErroresTarifa>({});
   const [liquidando, setLiquidando] = useState(false);
   const [problemaLiquidar, setProblemaLiquidar] = useState<ProblemaMostrado | null>(null);
+
+  // Por si se llega directo a /nueva: la API arranca mientras se lee el paso 1 (8.2).
+  useEffect(() => {
+    precalentarApi();
+  }, []);
 
   const bajarPlantilla = async () => {
     setDescargando(true);

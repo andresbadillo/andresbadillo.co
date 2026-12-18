@@ -190,6 +190,23 @@ async function pedir(ruta: string, init: RequestInit = {}): Promise<Response> {
   return respuesta;
 }
 
+/** Cada cuánto vale la pena volver a despertar la API (8.2). */
+export const PRECALENTAR_CADA_MS = 5 * 60 * 1000;
+let ultimaPrecalentada = Number.NEGATIVE_INFINITY;
+
+/**
+ * Despierta la función de la API sin esperar la respuesta (8.2). En frío, Vercel tarda unos
+ * segundos en arrancar Python e importar el motor; si eso pasa mientras la persona mira el panel
+ * o el paso 1, la plantilla, la revisión del archivo y la liquidación ya no lo esperan. `/salud`
+ * no pide sesión ni consulta nada. Como mucho una vez cada cinco minutos; los errores se ignoran.
+ */
+export function precalentarApi(ahora: number = Date.now()): boolean {
+  if (ahora - ultimaPrecalentada < PRECALENTAR_CADA_MS) return false;
+  ultimaPrecalentada = ahora;
+  void fetch(`${API_AGPE}/salud`, { cache: "no-store" }).catch(() => undefined);
+  return true;
+}
+
 /** Quién es el usuario y si ya registró su frontera. */
 export async function leerSesionApi(): Promise<RespuestaSesion> {
   return (await pedir("/sesion")).json() as Promise<RespuestaSesion>;

@@ -13,13 +13,16 @@ Tipografía del sitio (DESIGN.md): Inter para el texto y JetBrains Mono para la 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
-
-from fpdf import FPDF
 
 from agpe_api.datos import Frontera
 from agpe_core import Modo, ResultadoLiquidacion, desglose
+
+if TYPE_CHECKING:
+    from fpdf import FPDF
 
 ZONA = ZoneInfo("America/Bogota")
 MESES = (
@@ -206,35 +209,47 @@ def nombre_archivo(fila: dict) -> str:
 # --- Documento --------------------------------------------------------------------------------
 
 
-class _Documento(FPDF):
-    def __init__(self, generado: datetime):
-        super().__init__(orientation="P", unit="mm", format="A4")
-        self.generado = generado
-        self.set_margins(20, 18, 20)
-        self.set_auto_page_break(auto=True, margin=20)
-        self.set_title("Liquidación AGPE")
-        self.set_author("andresbadillo.co")
-        self.set_creator("Liquidación AGPE")
-        self.add_font("Inter", "", FUENTES / "Inter-Regular.ttf")
-        self.add_font("Inter", "B", FUENTES / "Inter-SemiBold.ttf")
-        self.add_font("Mono", "B", FUENTES / "JetBrainsMono-SemiBold.ttf")
+@cache
+def _clase_documento() -> type[FPDF]:
+    """La hoja A4 con las fuentes del sitio y el pie de página.
 
-    def footer(self) -> None:
-        self.set_y(-14)
-        self.set_font("Inter", size=8)
-        self.set_text_color(*TENUE)
-        self.cell(
-            0,
-            5,
-            seguro(
-                f"andresbadillo.co/liquidacionagpe · Generado el {formato_fecha(self.generado)}"
-                f" · Página {self.page_no()} de {{nb}}"
-            ),
-            align="C",
-        )
+    fpdf2 (con pillow y fonttools) se importa aquí y no al cargar el módulo: es lo más lento de
+    importar de la API (≈ 40 % del arranque, 8.2) y solo lo necesitan el PDF y el correo, no la
+    sesión, la plantilla ni la revisión del archivo, que suelen ser la primera petición en frío.
+    """
+    from fpdf import FPDF
+
+    class _Documento(FPDF):
+        def __init__(self, generado: datetime):
+            super().__init__(orientation="P", unit="mm", format="A4")
+            self.generado = generado
+            self.set_margins(20, 18, 20)
+            self.set_auto_page_break(auto=True, margin=20)
+            self.set_title("Liquidación AGPE")
+            self.set_author("andresbadillo.co")
+            self.set_creator("Liquidación AGPE")
+            self.add_font("Inter", "", FUENTES / "Inter-Regular.ttf")
+            self.add_font("Inter", "B", FUENTES / "Inter-SemiBold.ttf")
+            self.add_font("Mono", "B", FUENTES / "JetBrainsMono-SemiBold.ttf")
+
+        def footer(self) -> None:
+            self.set_y(-14)
+            self.set_font("Inter", size=8)
+            self.set_text_color(*TENUE)
+            self.cell(
+                0,
+                5,
+                seguro(
+                    f"andresbadillo.co/liquidacionagpe · Generado el {formato_fecha(self.generado)}"
+                    f" · Página {self.page_no()} de {{nb}}"
+                ),
+                align="C",
+            )
+
+    return _Documento
 
 
-def _titulo_seccion(pdf: _Documento, texto: str) -> None:
+def _titulo_seccion(pdf: FPDF, texto: str) -> None:
     pdf.ln(3)
     pdf.set_font("Inter", "B", 11)
     pdf.set_text_color(*TEXTO)
@@ -244,7 +259,7 @@ def _titulo_seccion(pdf: _Documento, texto: str) -> None:
     pdf.ln(2)
 
 
-def _par(pdf: _Documento, etiqueta: str, valor: str, *, destacado: bool = False) -> None:
+def _par(pdf: FPDF, etiqueta: str, valor: str, *, destacado: bool = False) -> None:
     ancho = pdf.w - pdf.l_margin - pdf.r_margin
     pdf.set_font("Inter", "B" if destacado else "", 11 if destacado else 10)
     pdf.set_text_color(*(TEXTO if destacado else TENUE))
@@ -253,7 +268,7 @@ def _par(pdf: _Documento, etiqueta: str, valor: str, *, destacado: bool = False)
     pdf.cell(ancho * 0.3, 6.2, seguro(valor), align="R", new_x="LMARGIN", new_y="NEXT")
 
 
-def _parrafo(pdf: _Documento, texto: str, *, tamano: float = 9, color=TENUE) -> None:
+def _parrafo(pdf: FPDF, texto: str, *, tamano: float = 9, color=TENUE) -> None:
     pdf.set_font("Inter", size=tamano)
     pdf.set_text_color(*color)
     pdf.multi_cell(0, 4.4, seguro(texto), align="L", new_x="LMARGIN", new_y="NEXT")
@@ -265,7 +280,7 @@ def generar_pdf(
     generado: datetime,
 ) -> bytes:
     """PDF de la liquidación ``fila`` (una fila de ``agpe.liquidaciones``)."""
-    pdf = _Documento(generado)
+    pdf = _clase_documento()(generado)
     pdf.add_page()
 
     # Marca y título.

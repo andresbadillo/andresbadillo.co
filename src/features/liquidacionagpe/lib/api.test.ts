@@ -19,6 +19,8 @@ const {
   liquidarMes,
   descargarPlantilla,
   nombreArchivo,
+  precalentarApi,
+  PRECALENTAR_CADA_MS,
 } = await import("./api");
 
 function json(estado: number, cuerpo: unknown, cabeceras: Record<string, string> = {}): Response {
@@ -155,5 +157,26 @@ describe("nombreArchivo", () => {
       "base.xlsx",
     );
     expect(nombreArchivo(con(""), "base.xlsx")).toBe("base.xlsx");
+  });
+});
+
+describe("precalentarApi (8.2)", () => {
+  it("despierta /salud sin sesión y no repite antes de cinco minutos", async () => {
+    fetchFalso.mockResolvedValue(json(200, { estado: "ok" }));
+    const t = 1_000_000_000;
+    expect(precalentarApi(t)).toBe(true);
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchFalso.mock.calls[0];
+    expect(url).toBe("/api/agpe/salud");
+    expect(new Headers(init?.headers).has("Authorization")).toBe(false);
+    expect(precalentarApi(t + PRECALENTAR_CADA_MS - 1)).toBe(false);
+    expect(precalentarApi(t + PRECALENTAR_CADA_MS)).toBe(true);
+    expect(fetchFalso).toHaveBeenCalledTimes(2);
+  });
+
+  it("si falla la red no lanza nada", async () => {
+    fetchFalso.mockRejectedValue(new TypeError("sin red"));
+    expect(precalentarApi(2_000_000_000)).toBe(true);
+    await Promise.resolve();
   });
 });
