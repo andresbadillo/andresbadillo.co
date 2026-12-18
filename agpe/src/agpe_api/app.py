@@ -206,7 +206,12 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
     async def _sin_cache(request: Request, siguiente):
         if request.method == "POST":
             # Antes de leer el cuerpo: sin tamaño declarado o con uno excesivo, no se procesa.
+            # Sin Content-Length ni Transfer-Encoding el cuerpo mide 0 (RFC 9112, 6.3): así
+            # llega a Vercel un POST sin cuerpo como «Enviármelo por correo». Lo que se rechaza
+            # es un cuerpo por trozos sin tamaño declarado.
             largo = request.headers.get("content-length", "")
+            if not largo and "transfer-encoding" not in request.headers:
+                largo = "0"
             if not largo.isdigit():
                 respuesta = _error(411, "sin_tamano", "La petición no indica su tamaño.")
             elif int(largo) > MAX_BYTES_PETICION:

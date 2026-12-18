@@ -662,6 +662,19 @@ def test_post_sin_tamano_declarado_responde_411():
     assert respuesta.json()["error"]["codigo"] == "sin_tamano"
 
 
+def test_post_sin_cuerpo_y_sin_tamano_se_acepta_como_vacio():
+    # Así llega a la función de Vercel «Enviármelo por correo»: un POST sin cuerpo pierde el
+    # «Content-Length: 0» del navegador. Sin Content-Length ni Transfer-Encoding, el cuerpo
+    # mide 0 (RFC 9112, 6.3): no es un envío de tamaño desconocido.
+    c = cliente()
+    pedido = c.build_request("POST", "/api/agpe/liquidaciones/1/enviar")
+    del pedido.headers["content-length"]
+    assert "transfer-encoding" not in pedido.headers
+    respuesta = c.send(pedido)
+    assert respuesta.status_code == 401
+    assert respuesta.json()["error"]["codigo"] == "sin_sesion"
+
+
 def test_liquidaciones_desde_filtra_por_usuario_y_fecha():
     rest = RESTFalso((200, b'[{"creado_en": "2026-12-17T16:10:00+00:00"}]'))
     usuario_id = uuid4()
