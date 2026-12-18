@@ -1,5 +1,13 @@
 import type { Session } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { agpe } from "../lib/cliente";
 import { consentimientoVigente, leerConsentimientos } from "../lib/consentimiento";
 

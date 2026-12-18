@@ -13,7 +13,11 @@ export function mensajeErrorAuth(error: ErrorAuth | null | undefined): string {
   const code = error.code ?? "";
   const texto = (error.message ?? "").toLowerCase();
 
-  if (code === "email_address_invalid" || texto.includes("email address") || texto.includes("invalid email")) {
+  if (
+    code === "email_address_invalid" ||
+    texto.includes("email address") ||
+    texto.includes("invalid email")
+  ) {
     return "Revisa el correo: no parece válido.";
   }
   if (code === "captcha_failed" || texto.includes("captcha")) {
@@ -31,7 +35,11 @@ export function mensajeErrorAuth(error: ErrorAuth | null | undefined): string {
   ) {
     return "Pediste varios códigos seguidos. Espera un minuto y vuelve a intentarlo.";
   }
-  if (code === "signup_disabled" || code === "otp_disabled" || texto.includes("signups not allowed")) {
+  if (
+    code === "signup_disabled" ||
+    code === "otp_disabled" ||
+    texto.includes("signups not allowed")
+  ) {
     return "Por ahora la herramienta no admite cuentas nuevas. Vuelve pronto.";
   }
   if (texto.includes("fetch") || texto.includes("network")) {

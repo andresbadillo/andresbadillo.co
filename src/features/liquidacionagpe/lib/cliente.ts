@@ -11,7 +11,9 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 if (!url || !key) {
-  throw new Error("Faltan VITE_SUPABASE_URL o VITE_SUPABASE_PUBLISHABLE_KEY en .env (copia .env.example).");
+  throw new Error(
+    "Faltan VITE_SUPABASE_URL o VITE_SUPABASE_PUBLISHABLE_KEY en .env (copia .env.example).",
+  );
 }
 if (key.startsWith("sb_secret_")) {
   throw new Error("VITE_SUPABASE_PUBLISHABLE_KEY no puede contener una clave secreta de Supabase.");

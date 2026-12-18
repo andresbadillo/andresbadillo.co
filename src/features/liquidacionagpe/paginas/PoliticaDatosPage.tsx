@@ -22,14 +22,14 @@ export function PoliticaDatosPage() {
         Versión {POLITICA_VERSION} · vigente desde el {POLITICA_FECHA}
       </p>
       <p className={estilos.provisional} role="note">
-        <strong>Documento provisional, pendiente de revisión legal.</strong> Puede cambiar; si cambia, te pediremos de
-        nuevo la autorización al ingresar.
+        <strong>Documento provisional, pendiente de revisión legal.</strong> Puede cambiar; si
+        cambia, te pediremos de nuevo la autorización al ingresar.
       </p>
 
       <h2>1. Responsable del tratamiento</h2>
       <p>
-        Raúl Andrés Badillo Jaimes, persona natural, con domicilio en Bucaramanga, Colombia. Los canales de contacto
-        (correo y teléfono) son los mismos de la{" "}
+        Raúl Andrés Badillo Jaimes, persona natural, con domicilio en Bucaramanga, Colombia. Los
+        canales de contacto (correo y teléfono) son los mismos de la{" "}
         <Link className={estilos.enlace} to="/privacy-policy">
           política de privacidad del sitio
         </Link>
@@ -38,35 +38,38 @@ export function PoliticaDatosPage() {
 
       <h2>2. Marco legal</h2>
       <p>
-        Ley 1581 de 2012, Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) y demás normas colombianas sobre
-        protección de datos personales.
+        Ley 1581 de 2012, Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) y demás normas
+        colombianas sobre protección de datos personales.
       </p>
 
       <h2>3. Datos que se tratan</h2>
       <ul>
         <li>
-          <strong>Cuenta:</strong> correo electrónico y el método de ingreso (código por correo, Google o Microsoft). Si
-          ingresas con Google o Microsoft, solo se recibe tu correo y tu nombre; no se accede a tus archivos, contactos
-          ni correos.
+          <strong>Cuenta:</strong> correo electrónico y el método de ingreso (código por correo,
+          Google o Microsoft). Si ingresas con Google o Microsoft, solo se recibe tu correo y tu
+          nombre; no se accede a tus archivos, contactos ni correos.
         </li>
         <li>
-          <strong>Frontera de autogeneración:</strong> NIU, código de frontera, operador de red, comercializador, nivel de
-          tensión, capacidad instalada y los demás datos técnicos que registres.
+          <strong>Frontera de autogeneración:</strong> NIU, código de frontera, operador de red,
+          comercializador, nivel de tensión, capacidad instalada y los demás datos técnicos que
+          registres.
         </li>
         <li>
-          <strong>Liquidaciones:</strong> los totales de cada mes (energía importada y exportada, excedentes, valores en
-          pesos) y los parámetros que ingreses (CU, Cvm, contribución y alumbrado público).
+          <strong>Liquidaciones:</strong> los totales de cada mes (energía importada y exportada,
+          excedentes, valores en pesos) y los parámetros que ingreses (CU, Cvm, contribución y
+          alumbrado público).
         </li>
         <li>
-          <strong>Medidas horarias:</strong> la matriz de energía hora a hora que cargas en la plantilla se usa solo para
-          calcular y <strong>se descarta</strong>; no se guarda.
+          <strong>Medidas horarias:</strong> la matriz de energía hora a hora que cargas en la
+          plantilla se usa solo para calcular y <strong>se descarta</strong>; no se guarda.
         </li>
         <li>
-          <strong>Autorizaciones:</strong> qué aceptaste, la versión de esta política, la fecha y la hora.
+          <strong>Autorizaciones:</strong> qué aceptaste, la versión de esta política, la fecha y la
+          hora.
         </li>
         <li>
-          <strong>Datos técnicos:</strong> registros de acceso y de seguridad (por ejemplo, dirección IP y navegador) que
-          generan los proveedores de infraestructura.
+          <strong>Datos técnicos:</strong> registros de acceso y de seguridad (por ejemplo,
+          dirección IP y navegador) que generan los proveedores de infraestructura.
         </li>
       </ul>
       <p>No se piden datos sensibles. La herramienta está dirigida a mayores de edad.</p>
@@ -81,15 +84,17 @@ export function PoliticaDatosPage() {
         <li>Solo si lo autorizas aparte: enviarte novedades de la herramienta.</li>
       </ol>
       <p>
-        Tus datos no se venden ni se ceden a terceros. El servicio es gratuito y no se usa con fines publicitarios.
+        Tus datos no se venden ni se ceden a terceros. El servicio es gratuito y no se usa con fines
+        publicitarios.
       </p>
 
       <h2>5. Encargados y transferencia internacional</h2>
       <p>
-        Para prestar el servicio, los datos se alojan y procesan con proveedores que actúan como encargados, con
-        servidores fuera de Colombia (principalmente en Estados Unidos): Supabase (base de datos y autenticación),
-        Vercel (alojamiento de la web y del cálculo), Resend (envío de correos), y Google o Microsoft si ingresas con
-        ellos. Al autorizar esta política, autorizas esa transmisión internacional.
+        Para prestar el servicio, los datos se alojan y procesan con proveedores que actúan como
+        encargados, con servidores fuera de Colombia (principalmente en Estados Unidos): Supabase
+        (base de datos y autenticación), Vercel (alojamiento de la web y del cálculo), Resend (envío
+        de correos), y Google o Microsoft si ingresas con ellos. Al autorizar esta política,
+        autorizas esa transmisión internacional.
       </p>
 
       <h2>6. Tus derechos</h2>
@@ -104,19 +109,22 @@ export function PoliticaDatosPage() {
 
       <h2>7. Cómo ejercerlos</h2>
       <p>
-        Escribe por los canales de contacto indicados en el punto 1. Las consultas se responden en máximo 10 días
-        hábiles y los reclamos en máximo 15 días hábiles, según los artículos 14 y 15 de la Ley 1581 de 2012.
+        Escribe por los canales de contacto indicados en el punto 1. Las consultas se responden en
+        máximo 10 días hábiles y los reclamos en máximo 15 días hábiles, según los artículos 14 y 15
+        de la Ley 1581 de 2012.
       </p>
 
       <h2>8. Conservación</h2>
       <p>
-        Los datos se conservan mientras tengas la cuenta. Si pides borrarla, se eliminan tu perfil, tu frontera, tus
-        liquidaciones y tus autorizaciones, salvo lo que una norma obligue a conservar.
+        Los datos se conservan mientras tengas la cuenta. Si pides borrarla, se eliminan tu perfil,
+        tu frontera, tus liquidaciones y tus autorizaciones, salvo lo que una norma obligue a
+        conservar.
       </p>
 
       <h2>9. Aviso sobre los resultados</h2>
       <p>
-        La liquidación es un cálculo de referencia y no reemplaza la factura oficial de tu comercializador. Ver la{" "}
+        La liquidación es un cálculo de referencia y no reemplaza la factura oficial de tu
+        comercializador. Ver la{" "}
         {/* La metodología llega en la Fase 6; mientras tanto el enlace lleva al inicio de la herramienta. */}
         <Link className={estilos.enlace} to={RUTAS.inicio}>
           página de la herramienta

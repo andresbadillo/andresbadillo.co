@@ -3,7 +3,6 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import {
   CAPTCHA_ACTIVO,
-  MENSAJE_CAPTCHA_FALLA,
   MENSAJE_CAPTCHA_PENDIENTE,
   Turnstile,
   type TurnstileHandle,
@@ -21,6 +20,7 @@ export function AdminLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [captcha, setCaptcha] = useState<string | null>(null);
+  const [fallaCaptcha, setFallaCaptcha] = useState("");
   const turnstile = useRef<TurnstileHandle>(null);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export function AdminLoginPage() {
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (CAPTCHA_ACTIVO && !captcha) {
-      setError(MENSAJE_CAPTCHA_PENDIENTE);
+      setError(fallaCaptcha || MENSAJE_CAPTCHA_PENDIENTE);
       return;
     }
     setSubmitting(true);
@@ -67,7 +67,11 @@ export function AdminLoginPage() {
 
   return (
     <section className={`container ${styles.page}`}>
-      <Seo title="Admin — Andres Badillo" description="Acceso privado al editor del blog." noindex />
+      <Seo
+        title="Admin — Andres Badillo"
+        description="Acceso privado al editor del blog."
+        noindex
+      />
       <p className={styles.eyebrow}>Área privada / autenticación</p>
       <h1 className={styles.title}>Consola editorial</h1>
       <p className={styles.subtitle}>Acceso exclusivo para cuentas autorizadas.</p>
@@ -109,7 +113,14 @@ export function AdminLoginPage() {
             required
           />
         </div>
-        <Turnstile ref={turnstile} onToken={setCaptcha} onFalla={() => setError(MENSAJE_CAPTCHA_FALLA)} />
+        <Turnstile
+          ref={turnstile}
+          onToken={setCaptcha}
+          onFalla={(mensaje) => {
+            setFallaCaptcha(mensaje);
+            setError(mensaje);
+          }}
+        />
         {error ? (
           <p className={controls.fieldError} role="alert">
             {error}

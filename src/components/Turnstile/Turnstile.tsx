@@ -17,7 +17,7 @@ interface OpcionesTurnstile {
   sitekey: string;
   callback: (token: string) => void;
   "expired-callback": () => void;
-  "error-callback": () => boolean | void;
+  "error-callback": (codigo: string) => boolean | void;
   theme: "light" | "dark";
   language: string;
   appearance: "always" | "execute" | "interaction-only";
@@ -45,7 +45,8 @@ function cargarTurnstile(): Promise<ApiTurnstile> {
     const script = document.createElement("script");
     script.src = SCRIPT_URL;
     script.async = true;
-    script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("Turnstile no cargó.")));
+    script.onload = () =>
+      window.turnstile ? resolve(window.turnstile) : reject(new Error("Turnstile no cargó."));
     script.onerror = () => {
       carga = null;
       script.remove();
@@ -64,11 +65,18 @@ export interface TurnstileHandle {
 interface TurnstileProps {
   /** Recibe el token nuevo, o null cuando vence o falla. */
   onToken: (token: string | null) => void;
-  /** Avisa si el script no carga (bloqueador, sin conexión). */
-  onFalla?: () => void;
+  /**
+   * Avisa, con el mensaje para la persona, cuando la verificación no puede funcionar: el script
+   * no carga (bloqueador, sin conexión) o Cloudflare rechaza la configuración (p. ej. un dominio
+   * no autorizado). En esos casos no sirve esperar ni reintentar.
+   */
+  onFalla?: (mensaje: string) => void;
 }
 
-export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile({ onToken, onFalla }, ref) {
+export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile(
+  { onToken, onFalla },
+  ref,
+) {
   const contenedor = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const alToken = useRef(onToken);
@@ -93,9 +101,15 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
           sitekey: TURNSTILE_SITE_KEY,
           callback: (token) => alToken.current(token),
           "expired-callback": () => alToken.current(null),
-          "error-callback": () => {
+          "error-callback": (codigo) => {
             alToken.current(null);
-            // false: Turnstile reintenta solo.
+            const mensaje = mensajeErrorTurnstile(codigo);
+            if (mensaje) {
+              alFallar.current?.(mensaje);
+              // true: error atendido; Turnstile no lo reintenta.
+              return true;
+            }
+            // false: error pasajero; Turnstile reintenta solo.
             return false;
           },
           theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
@@ -106,7 +120,7 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
         });
       })
       .catch(() => {
-        if (activo) alFallar.current?.();
+        if (activo) alFallar.current?.(MENSAJE_CAPTCHA_FALLA);
       });
     return () => {
       activo = false;
@@ -119,6 +133,19 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
   return <div ref={contenedor} />;
 });
 
-export const MENSAJE_CAPTCHA_PENDIENTE = "Estamos comprobando que no eres un robot. Espera unos segundos e inténtalo de nuevo.";
+export const MENSAJE_CAPTCHA_PENDIENTE =
+  "Estamos comprobando que no eres un robot. Espera unos segundos e inténtalo de nuevo.";
 export const MENSAJE_CAPTCHA_FALLA =
   "No cargó la verificación anti-robots. Revisa tu conexión o desactiva el bloqueador para este sitio y recarga.";
+export const MENSAJE_CAPTCHA_CONFIGURACION =
+  "La verificación anti-robots no está disponible en esta dirección. Ingresa desde andresbadillo.co.";
+
+/**
+ * Errores de Turnstile que no se arreglan reintentando: 110xxx (clave del sitio, dominio no
+ * autorizado, parámetros) y 400xxx (configuración inválida). Los demás (desafío fallido, red,
+ * tiempo agotado) los reintenta el propio widget.
+ * https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/
+ */
+export function mensajeErrorTurnstile(codigo: string | undefined): string | null {
+  return codigo && /^(110|400)\d{3}$/.test(codigo) ? MENSAJE_CAPTCHA_CONFIGURACION : null;
+}

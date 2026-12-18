@@ -50,7 +50,11 @@ export function ConsentimientoPage() {
 
   return (
     <section className={`container ${estilos.pagina}`}>
-      <Seo title="Autorización de datos — Liquidación AGPE" description="Autorización de tratamiento de datos." noindex />
+      <Seo
+        title="Autorización de datos — Liquidación AGPE"
+        description="Autorización de tratamiento de datos."
+        noindex
+      />
       <p className={estilos.eyebrow}>Liquidación AGPE / autorización</p>
       <h1 className={estilos.titulo}>Antes de empezar</h1>
       <p className={estilos.subtitulo}>
@@ -70,9 +74,9 @@ export function ConsentimientoPage() {
             onChange={(event) => setTratamiento(event.target.checked)}
           />
           <span>
-            <strong>Autorizo</strong> el tratamiento de mis datos personales para calcular la liquidación de mis
-            excedentes, guardar el historial y enviarme el resultado por correo, según la política de tratamiento de
-            datos. <em>(Obligatoria)</em>
+            <strong>Autorizo</strong> el tratamiento de mis datos personales para calcular la
+            liquidación de mis excedentes, guardar el historial y enviarme el resultado por correo,
+            según la política de tratamiento de datos. <em>(Obligatoria)</em>
           </span>
         </label>
         <label className={estilos.casilla}>
@@ -83,8 +87,8 @@ export function ConsentimientoPage() {
             onChange={(event) => setNovedades(event.target.checked)}
           />
           <span>
-            Quiero recibir por correo novedades de la herramienta, como cambios en la regulación o nuevas funciones.{" "}
-            <em>(Opcional)</em>
+            Quiero recibir por correo novedades de la herramienta, como cambios en la regulación o
+            nuevas funciones. <em>(Opcional)</em>
           </span>
         </label>
         {error ? (

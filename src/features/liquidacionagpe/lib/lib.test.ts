@@ -10,7 +10,9 @@ const { mensajeErrorAuth, mensajeErrorCallback } = await import("./mensajes");
 describe("destinoSeguro", () => {
   it("acepta rutas internas de la herramienta", () => {
     expect(destinoSeguro("/liquidacionagpe/panel")).toBe("/liquidacionagpe/panel");
-    expect(destinoSeguro("/liquidacionagpe/resultado/7?x=1")).toBe("/liquidacionagpe/resultado/7?x=1");
+    expect(destinoSeguro("/liquidacionagpe/resultado/7?x=1")).toBe(
+      "/liquidacionagpe/resultado/7?x=1",
+    );
   });
 
   it.each([
@@ -31,7 +33,11 @@ describe("destinoSeguro", () => {
 });
 
 describe("consentimientoVigente", () => {
-  const ok = { tipo: "tratamiento_datos" as const, version_politica: POLITICA_VERSION, aceptado: true };
+  const ok = {
+    tipo: "tratamiento_datos" as const,
+    version_politica: POLITICA_VERSION,
+    aceptado: true,
+  };
 
   it("vale con el último tratamiento aceptado en la versión vigente", () => {
     expect(consentimientoVigente([{ ...ok, tipo: "novedades", aceptado: false }, ok])).toBe(true);
@@ -50,15 +56,19 @@ describe("mensajes de error", () => {
     expect(mensajeErrorAuth({ status: 429, message: "x" })).toMatch(/minuto/);
     expect(mensajeErrorAuth({ code: "signup_disabled" })).toMatch(/cuentas nuevas/);
     expect(mensajeErrorAuth({ code: "captcha_failed" })).toMatch(/robot/);
-    expect(mensajeErrorAuth({ code: "email_address_invalid", message: "Email address is invalid" })).toMatch(
-      /correo/,
-    );
+    expect(
+      mensajeErrorAuth({ code: "email_address_invalid", message: "Email address is invalid" }),
+    ).toMatch(/correo/);
     expect(mensajeErrorAuth(null)).toBe("");
   });
 
   it("traduce los errores del callback", () => {
     expect(mensajeErrorCallback("access_denied", null)).toMatch(/Cancelaste/);
-    expect(mensajeErrorCallback("server_error", "Signups not allowed for this instance")).toMatch(/cuentas nuevas/);
-    expect(mensajeErrorCallback(null, "Error getting user email from external provider")).toMatch(/correo/);
+    expect(mensajeErrorCallback("server_error", "Signups not allowed for this instance")).toMatch(
+      /cuentas nuevas/,
+    );
+    expect(mensajeErrorCallback(null, "Error getting user email from external provider")).toMatch(
+      /correo/,
+    );
   });
 });

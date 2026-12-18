@@ -28,7 +28,11 @@ export function AgpeRoute() {
         <p className={estilos.error} role="alert">
           No pudimos revisar tu cuenta. Revisa tu conexión.
         </p>
-        <button className={estilos.enlace} type="button" onClick={() => void revisarConsentimiento()}>
+        <button
+          className={estilos.enlace}
+          type="button"
+          onClick={() => void revisarConsentimiento()}
+        >
           Reintentar
         </button>
       </section>

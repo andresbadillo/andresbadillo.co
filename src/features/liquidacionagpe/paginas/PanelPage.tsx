@@ -14,8 +14,8 @@ export function PanelPage() {
       <p className={estilos.eyebrow}>Liquidación AGPE / panel</p>
       <h1 className={estilos.titulo}>Hola</h1>
       <p className={estilos.subtitulo}>
-        Ingresaste como <strong>{sesion?.user.email}</strong>. Pronto podrás registrar tu frontera y liquidar tus
-        excedentes desde aquí.
+        Ingresaste como <strong>{sesion?.user.email}</strong>. Pronto podrás registrar tu frontera y
+        liquidar tus excedentes desde aquí.
       </p>
       <div className={`${estilos.acciones} ${estilos.bloque}`}>
         <button className={estilos.enlace} type="button" onClick={() => void salir()}>
