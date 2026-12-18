@@ -1,7 +1,13 @@
 import { Seo } from "@/components/Seo/Seo";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  CAPTCHA_ACTIVO,
+  MENSAJE_CAPTCHA_PENDIENTE,
+  Turnstile,
+  type TurnstileHandle,
+} from "@/components/Turnstile/Turnstile";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import controls from "@/styles/formControls.module.scss";
 import styles from "./AdminPage.module.scss";
@@ -13,6 +19,9 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [fallaCaptcha, setFallaCaptcha] = useState("");
+  const turnstile = useRef<TurnstileHandle>(null);
 
   useEffect(() => {
     if (!loading && isAdmin) navigate("/admin/posts", { replace: true });
@@ -20,12 +29,27 @@ export function AdminLoginPage() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (CAPTCHA_ACTIVO && !captcha) {
+      setError(fallaCaptcha || MENSAJE_CAPTCHA_PENDIENTE);
+      return;
+    }
     setSubmitting(true);
     setError("");
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    // Supabase exige el CAPTCHA en todo el proyecto (también lo usa /liquidacionagpe).
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+      options: { captchaToken: captcha ?? undefined },
+    });
+    // El token sirve una sola vez.
+    turnstile.current?.reiniciar();
     if (signInError) {
-      setError("No se pudo iniciar sesión. Revisa las credenciales.");
+      setError(
+        signInError.code === "captcha_failed"
+          ? "No se pudo verificar el CAPTCHA. Recarga la página e inténtalo de nuevo."
+          : "No se pudo iniciar sesión. Revisa las credenciales.",
+      );
       setSubmitting(false);
       return;
     }
@@ -43,7 +67,11 @@ export function AdminLoginPage() {
 
   return (
     <section className={`container ${styles.page}`}>
-      <Seo title="Admin — Andres Badillo" description="Acceso privado al editor del blog." noindex />
+      <Seo
+        title="Admin — Andres Badillo"
+        description="Acceso privado al editor del blog."
+        noindex
+      />
       <p className={styles.eyebrow}>Área privada / autenticación</p>
       <h1 className={styles.title}>Consola editorial</h1>
       <p className={styles.subtitle}>Acceso exclusivo para cuentas autorizadas.</p>
@@ -85,6 +113,14 @@ export function AdminLoginPage() {
             required
           />
         </div>
+        <Turnstile
+          ref={turnstile}
+          onToken={setCaptcha}
+          onFalla={(mensaje) => {
+            setFallaCaptcha(mensaje);
+            setError(mensaje);
+          }}
+        />
         {error ? (
           <p className={controls.fieldError} role="alert">
             {error}

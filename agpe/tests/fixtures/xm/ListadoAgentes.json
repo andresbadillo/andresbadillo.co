@@ -1,0 +1,158 @@
+{
+ "Metric": {
+  "Id": "ListadoAgentes",
+  "Name": "Listado de agentes con atributos por Sistema"
+ },
+ "Items": [
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "BOLC",
+      "Name": "BIOLUMINA S.A.S. E.S.P.",
+      "Activity": "COMERCIALIZACIÓN",
+      "OperStartdate": "2026-12-16",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "EGRG",
+      "Name": "4E GROUP S.A.S E.S.P.",
+      "Activity": "GENERACIÓN",
+      "OperStartdate": "2026-11-23",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "SPRG",
+      "Name": "ESPROD ENERGY S.A.S. E.S.P.",
+      "Activity": "GENERACIÓN",
+      "OperStartdate": "2026-08-18",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "ESSC",
+      "Name": "ELECTRIFICADORA DE SANTANDER S.A. E.S.P.",
+      "Activity": "COMERCIALIZACIÓN",
+      "OperStartdate": "2024-02-13",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "EGRG",
+      "Name": "4E GROUP S.A.S E.S.P.",
+      "Activity": "GENERACIÓN",
+      "OperStartdate": "2023-10-19",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "SPRG",
+      "Name": "ESPACIO PRODUCTIVO S.A.S. E.S.P.",
+      "Activity": "GENERACIÓN",
+      "OperStartdate": "2022-05-17",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "ESSD",
+      "Name": "ELECTRIFICADORA DE SANTANDER S.A. E.S.P.",
+      "Activity": "DISTRIBUCIÓN",
+      "OperStartdate": "1995-07-20",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "EPMC",
+      "Name": "EMPRESAS PUBLICAS DE MEDELLIN E.S.P.",
+      "Activity": "COMERCIALIZACIÓN",
+      "OperStartdate": "1995-07-20",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "EPMD",
+      "Name": "EMPRESAS PUBLICAS DE MEDELLIN E.S.P.",
+      "Activity": "DISTRIBUCIÓN",
+      "OperStartdate": "1995-07-20",
+      "State": "OPERACION"
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-12-17",
+   "ListEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "Code": "XAFC",
+      "Name": "GREENYELLOW JEQUES S.A.S E.S.P",
+      "Activity": "COMERCIALIZACIÓN",
+      "OperStartdate": "2025-08-25",
+      "State": "INACTIVO"
+     }
+    }
+   ]
+  }
+ ]
+}

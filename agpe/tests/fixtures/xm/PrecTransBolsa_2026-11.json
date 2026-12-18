@@ -1,0 +1,290 @@
+{
+ "Metric": {
+  "Id": "PrecTransBolsa",
+  "Name": "Precio Transaccion Bolsa",
+  "StartDate": "2026-11-01T00:00:00",
+  "EndDate": "2026-11-30T00:00:00"
+ },
+ "Items": [
+  {
+   "Date": "2026-11-05",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "",
+      "Hour18": "",
+      "Hour19": "1058.20862",
+      "Hour20": "",
+      "Hour21": "",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-11-11",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "",
+      "Hour18": "",
+      "Hour19": "1058.20862",
+      "Hour20": "",
+      "Hour21": "",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-11-13",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "",
+      "Hour18": "",
+      "Hour19": "1058.20862",
+      "Hour20": "",
+      "Hour21": "",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-11-20",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "",
+      "Hour18": "",
+      "Hour19": "1058.20862",
+      "Hour20": "",
+      "Hour21": "",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-11-23",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "",
+      "Hour18": "",
+      "Hour19": "1058.20862",
+      "Hour20": "",
+      "Hour21": "",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-11-24",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "",
+      "Hour18": "1058.20862",
+      "Hour19": "1058.20862",
+      "Hour20": "",
+      "Hour21": "1058.20862",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-11-25",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "",
+      "Hour18": "1058.20862",
+      "Hour19": "1058.20862",
+      "Hour20": "1058.20862",
+      "Hour21": "",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  },
+  {
+   "Date": "2026-11-26",
+   "HourlyEntities": [
+    {
+     "Id": "Sistema",
+     "Values": {
+      "code": "Sistema",
+      "Hour01": "",
+      "Hour02": "",
+      "Hour03": "",
+      "Hour04": "",
+      "Hour05": "",
+      "Hour06": "",
+      "Hour07": "",
+      "Hour08": "",
+      "Hour09": "",
+      "Hour10": "",
+      "Hour11": "",
+      "Hour12": "",
+      "Hour13": "",
+      "Hour14": "",
+      "Hour15": "",
+      "Hour16": "",
+      "Hour17": "1058.20862",
+      "Hour18": "",
+      "Hour19": "",
+      "Hour20": "",
+      "Hour21": "",
+      "Hour22": "",
+      "Hour23": "",
+      "Hour24": ""
+     }
+    }
+   ]
+  }
+ ]
+}

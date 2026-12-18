@@ -14,6 +14,14 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    // Solo en desarrollo: la API de Liquidación AGPE (`uv run python -m agpe_api` en agpe/).
+    // En Vercel la misma ruta la atiende la función api/agpe.py; el origen es el mismo.
+    proxy: {
+      "/api/agpe": {
+        target: `http://127.0.0.1:${process.env.AGPE_API_PUERTO ?? "8077"}`,
+        changeOrigin: false,
+      },
+    },
   },
   resolve: {
     alias: {

@@ -1,0 +1,856 @@
+@use "@/styles/breakpoints" as bp;
+
+/*
+ * Estilos de la herramienta /liquidacionagpe. Solo tokens del sistema de diseño (DESIGN.md):
+ * mismas piezas que el login del admin y el formulario de contacto. Regla 5: lo que se pulsa es
+ * píldora y la acción secundaria es un enlace (.enlace).
+ */
+
+.pagina {
+  padding-top: clamp(5.5rem, 11vw, 8rem);
+  padding-bottom: clamp(3rem, 7vw, 5rem);
+
+  /* Al cambiar de página el foco va al título (FocoAlNavegar): sin anillo, no es un control. */
+  h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+/* Tema claro: el campo blanco casi no se distingue del fondo gris (1,1:1). Un borde de --muted
+ * le da el contraste de 3:1 que pide WCAG 1.4.11. En el oscuro el campo blanco ya resalta. */
+:global([data-theme="light"]) .pagina {
+  :global(input:not([type="checkbox"], [type="radio"], [type="file"])),
+  .campoSelector {
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.subtitulo {
+  max-width: 42rem;
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--space-4);
+  width: min(31rem, 100%);
+  margin-top: var(--space-6);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0.62rem 1.4rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton:hover,
+.boton:focus-visible {
+  color: var(--on-accent);
+  filter: brightness(1.06);
+}
+
+.boton:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+.enlace {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.enlace:hover,
+.enlace:focus-visible {
+  color: var(--accent-text);
+  text-decoration-color: currentColor;
+}
+
+.enlace:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+.separador {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.proveedores {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.codigo {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  letter-spacing: 0.4em;
+}
+
+.casilla {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  max-width: 42rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.bloque {
+  margin-top: var(--space-4);
+}
+
+.nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.exito {
+  margin: 0;
+  color: var(--success-text);
+}
+
+/* Política de datos: mismo ancho de lectura que /privacy-policy. */
+.documento {
+  max-width: 780px;
+
+  h2 {
+    margin-top: 2rem;
+  }
+
+  li + li {
+    margin-top: var(--space-1);
+  }
+
+  /* Que el título no quede bajo el header fijo al saltar desde el índice. */
+  h2[id] {
+    scroll-margin-top: calc(var(--header-offset, 0px) + var(--space-4));
+  }
+}
+
+/* Índice de la metodología (7.1). */
+.indice {
+  margin-top: var(--space-6);
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+  }
+
+  li + li {
+    margin-top: 0;
+  }
+}
+
+/* Fórmulas: tipografía mono del sitio, con scroll horizontal en pantallas angostas. */
+.formula {
+  margin: var(--space-3) 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.meta {
+  margin-top: var(--space-3);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* «Tu liquidación está lista»: al llegar desde «Liquidar» (una sola vez). Fondo naranja suave
+ * del sitio, sin sombra ni borde, para que no parezca una tarjeta más del resultado. */
+.liquidacionLista {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--accent-bars);
+
+  .nota {
+    color: var(--fg);
+  }
+}
+
+.liquidacionListaTitulo {
+  margin: 0 0 var(--space-1);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.provisional {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+
+/* --- Landing (5.2) y desglose ---------------------------------------------------------- */
+
+.seccion {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+/* Igual que el título de sección del sitio: --muted, 500 (DESIGN.md, Tipografía). */
+.tituloSeccion {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 500;
+}
+
+.lista {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 42rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(var(--space-6), 5vw, 3.5rem);
+  align-items: start;
+
+  @media (max-width: bp.$lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Panel: saludo y botón a la izquierda, tarjeta de la Cuenta/NIU a la derecha. En móvil, la
+ * tarjeta va entre el saludo y «Nueva liquidación». */
+.cabeceraPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "intro tarjeta"
+    "accion tarjeta";
+  column-gap: clamp(var(--space-6), 5vw, 3.5rem);
+  row-gap: var(--space-4);
+  align-items: start;
+
+  @media (max-width: bp.$lg) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "intro"
+      "tarjeta"
+      "accion";
+    row-gap: var(--space-5);
+  }
+}
+
+.introPanel {
+  grid-area: intro;
+}
+
+.tarjetaPanel {
+  grid-area: tarjeta;
+}
+
+.accionPanel {
+  grid-area: accion;
+}
+
+.tarjeta {
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--space-2) 0;
+    vertical-align: baseline;
+  }
+
+  th {
+    padding-right: var(--space-4);
+    color: var(--muted);
+    font-weight: 400;
+    text-align: left;
+  }
+
+  td {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/* Debajo de «Saldo a favor» / «A pagar»: qué valor es (metadatos, DESIGN.md). */
+.subetiqueta {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.filaTotal th,
+.filaTotal td {
+  padding-top: var(--space-4);
+  color: var(--fg);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.filaTotal td {
+  color: var(--accent-text);
+}
+
+.aviso {
+  margin: var(--space-4) 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+/* --- Registro de frontera (5.3): mismas etiquetas que los campos del admin. ------------- */
+
+.campo {
+  display: grid;
+  gap: 0.38rem;
+}
+
+.etiqueta {
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.grupo {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.opciones {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* --- Panel (5.4) ------------------------------------------------------------------------ */
+
+/* Datos de la frontera: etiqueta en metadatos y valor debajo. */
+.datos {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+
+  dt {
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+  }
+}
+
+/* En móvil la tabla del historial se desplaza de lado en vez de desbordar la página. Recibe el
+ * foco para desplazarla con las flechas del teclado. */
+.desplazable {
+  overflow-x: auto;
+  border-radius: var(--radius-input);
+}
+
+.historial {
+  thead th {
+    padding-bottom: var(--space-3);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  thead th:not(:first-child) {
+    text-align: right;
+  }
+
+  tbody th {
+    color: var(--fg);
+    white-space: nowrap;
+  }
+
+  /* Las cifras van a la derecha: sin aire a la izquierda se pegan a la columna anterior. */
+  thead th:not(:first-child),
+  td {
+    padding-left: var(--space-4);
+  }
+
+  /* Los encabezados de cifras terminan donde terminan las cifras. */
+  thead th:not(:first-child) {
+    padding-right: 0;
+  }
+}
+
+/* --- Buscador de empresa (registro) -------------------------------------------------------
+ * Lista propia en lugar del datalist nativo. Mismos colores que los campos blancos
+ * (--home-form-input-*); la opción activa en --accent. El contenedor sube a z-index 1 para que
+ * la lista abierta tape lo que viene después (los íconos del footer tienen posición propia);
+ * dentro, la lista usa un z-index local.
+ */
+.buscador {
+  position: relative;
+  z-index: 1;
+}
+
+.sugerencias {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  max-height: 18rem;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--radius-input);
+  background: var(--home-form-input-bg);
+  color: var(--home-form-input-fg);
+  box-shadow: var(--shadow);
+
+  /* Barra delgada en píldora, sin flechas: gris sobre el fondo blanco del campo y naranja al
+   * pasar el ratón. Chrome, Edge y Safari usan los pseudoelementos; Firefox, scrollbar-color. */
+  &::-webkit-scrollbar {
+    width: 0.5rem;
+  }
+
+  &::-webkit-scrollbar-track {
+    margin: var(--space-1) 0;
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid var(--home-form-input-bg);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--home-form-input-fg) 28%, transparent);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+
+  @supports (-moz-appearance: none) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--home-form-input-fg) 28%, transparent) transparent;
+  }
+
+  li {
+    padding: var(--space-2) var(--space-3);
+    font-size: 0.92rem;
+    line-height: 1.35;
+    cursor: pointer;
+  }
+}
+
+.sugerenciaActiva {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.sugerencias .sinResultados {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* --- Nueva liquidación (5.5) ------------------------------------------------------------- */
+
+.pasos {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 44rem;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.paso {
+  position: relative;
+  padding-left: 2.75rem;
+  counter-increment: paso;
+
+  &::before {
+    content: counter(paso);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+}
+
+.tituloPaso {
+  margin: 0 0 var(--space-2);
+  font-size: 1.15rem;
+  line-height: 1.9rem;
+}
+
+.selectorMes {
+  width: auto;
+  min-width: 13rem;
+}
+
+/* Campo del selector de mes: se ve como los demás campos, con una flecha. */
+.campoSelector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.campoSelector:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Seis meses a la vista; el resto con la barra de la lista. */
+.listaMeses {
+  max-height: calc(6 * (0.92rem * 1.35 + 2 * var(--space-2)) + 2 * var(--space-1));
+}
+
+.chevron {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  transition: transform 0.15s ease;
+}
+
+.campoSelector[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+/* Botón con borde: mismo tamaño que .boton, sin relleno. */
+.botonSecundario {
+  display: inline-flex;
+  align-items: center;
+  /* También se usa en <button>: sin la fuente ni el fondo del navegador. */
+  font: inherit;
+  background: transparent;
+  /* --accent-text y no --accent: en el tema claro el naranja de marca da 3,3:1 sobre el fondo. */
+  border: 1px solid var(--accent-text);
+  border-radius: var(--radius-pill);
+  padding: 0.56rem 1.3rem;
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botonSecundario:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.botonSecundario:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Igual que .botonSecundario, en el color del texto: acciones que no son la principal. */
+.botonNeutro {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--fg);
+  border-radius: var(--radius-pill);
+  padding: 0.56rem 1.3rem;
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botonNeutro:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.botonSecundario:focus-visible,
+.botonNeutro:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* El input de archivo está oculto: el foco se ve en su etiqueta. */
+/* Paso 2: el archivo se elige con el botón o se arrastra a esta zona. */
+.zonaArchivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.zonaActiva {
+  border-color: var(--accent);
+  background: var(--accent-bars);
+}
+
+.archivo:focus-within .botonSecundario {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Mientras se revisa o se liquida, el botón del archivo se ve inactivo como los demás. */
+.archivo:has(input:disabled) .botonSecundario {
+  opacity: 0.6;
+  cursor: wait;
+  pointer-events: none;
+}
+
+.resumenArchivo .datos {
+  margin-top: var(--space-3);
+}
+
+.problemas {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+
+  ul {
+    margin: var(--space-1) 0 0;
+    color: var(--muted);
+  }
+}
+
+/* --- Saludo del panel -------------------------------------------------------------------- */
+
+.saludo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Foto del proveedor o iniciales, en círculo con el acento. */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(3.25rem, 7vw, 4.5rem);
+  height: clamp(3.25rem, 7vw, 4.5rem);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.formNombre {
+  display: grid;
+  gap: 0.38rem;
+  max-width: 31rem;
+  margin-top: var(--space-4);
+}
+
+.filaNombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+
+  input {
+    flex: 1 1 14rem;
+  }
+}
+
+/* Mes del historial: abre el resultado (5.6). Subrayado para que se vea que es un enlace. */
+.enlaceMes {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* Sin cambiar al --accent: en el tema claro no llega a 4,5:1. El subrayado engrosa. */
+.enlaceMes:hover,
+.enlaceMes:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+/* Aporte voluntario por Bre-B (6.3), debajo del resultado. */
+.tinto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: center;
+  max-width: 720px;
+  margin: var(--space-6) auto 0;
+}
+
+.llaveBreb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* La llave y su botón de copiar, juntos como una sola pieza. */
+.llaveValor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.2rem 0.3rem 0.2rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 1.05rem;
+}
+
+.botonIcono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.botonIcono:hover {
+  background: var(--accent-bars);
+}
+
+.botonIcono:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icono {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* La imagen trae su margen blanco: así el QR se lee también en el tema oscuro. */
+.qrBreb {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  background: #fff;
+}
+
+@media (max-width: 560px) {
+  .tinto {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .qrBreb {
+    justify-self: center;
+  }
+}
