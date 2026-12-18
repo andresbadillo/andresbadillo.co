@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { revisarAccesibilidad } from "./accesibilidad";
 import { codigoDelBuzon, correoDePrueba } from "./local";
 
 /**
@@ -31,24 +32,29 @@ test("un usuario nuevo liquida noviembre de punta a punta", async ({ page }) => 
   await expect(
     page.getByRole("heading", { name: "Calcula la liquidación de tus excedentes de energía" }),
   ).toBeVisible();
+  await revisarAccesibilidad(page, "la landing");
   await page.getByRole("link", { name: "Liquidar mi energía" }).click();
   await expect(page).toHaveURL(/\/liquidacionagpe\/ingresar/);
+  await revisarAccesibilidad(page, "el ingreso");
 
   // Código de 6 dígitos, leído del buzón local.
   await page.getByLabel("Correo electrónico").fill(correo);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page.getByText(`Te enviamos un código de 6 dígitos a ${correo}`)).toBeVisible();
+  await revisarAccesibilidad(page, "el ingreso con código");
   await page.getByLabel("Código de 6 dígitos").fill(await codigoDelBuzon(correo));
   await page.getByRole("button", { name: "Entrar" }).click();
 
   // Autorización de datos: sin la casilla obligatoria no avanza.
   await expect(page.getByRole("heading", { name: "Antes de empezar" })).toBeVisible();
+  await revisarAccesibilidad(page, "el consentimiento");
   await page.getByRole("checkbox", { name: /Autorizo el tratamiento/ }).check();
   await page.getByRole("button", { name: "Continuar" }).click();
 
   // Registro de la Cuenta/NIU.
   await expect(page.getByRole("heading", { name: "Registra tu Cuenta/NIU" })).toBeVisible();
   await page.getByRole("radio", { name: "No, se liquidan a precio de bolsa" }).check();
+  await revisarAccesibilidad(page, "el registro");
   await page.getByLabel("Capacidad instalada (kW)").fill("20");
   await page.getByLabel(/^Cuenta\/NIU/).fill("E2E-123456");
   await page.getByRole("combobox", { name: "¿Quién factura tu energía?" }).fill("Biolumina");
@@ -58,6 +64,7 @@ test("un usuario nuevo liquida noviembre de punta a punta", async ({ page }) => 
 
   // Panel vacío → nueva liquidación.
   await expect(page).toHaveURL(/\/liquidacionagpe\/panel/);
+  await revisarAccesibilidad(page, "el panel vacío");
   await page.getByRole("link", { name: "Nueva liquidación" }).first().click();
   await expect(page.getByRole("heading", { name: "Nueva liquidación" })).toBeVisible();
 
@@ -73,6 +80,7 @@ test("un usuario nuevo liquida noviembre de punta a punta", async ({ page }) => 
   await expect(page.getByText("Archivo listo: noviembre de 2026.")).toBeVisible();
   await expect(page.getByText("180 kWh", { exact: true })).toBeVisible();
   await expect(page.getByText("300 kWh", { exact: true })).toBeVisible();
+  await revisarAccesibilidad(page, "la nueva liquidación");
 
   // Paso 3: CU y Cvm de la factura, con coma decimal.
   await page.getByLabel(/^CU/).fill("850,25");
@@ -90,6 +98,7 @@ test("un usuario nuevo liquida noviembre de punta a punta", async ({ page }) => 
   await expect(ve).toContainText("Saldo a favor");
   await expect(ve).toContainText("$ 53.810");
   await expect(page.getByText("@raul064")).toBeVisible();
+  await revisarAccesibilidad(page, "el resultado");
 
   // PDF.
   const pdf = page.waitForEvent("download");
@@ -106,10 +115,13 @@ test("un usuario nuevo liquida noviembre de punta a punta", async ({ page }) => 
   // Historial del panel: el mes liquidado, enlazado a su resultado.
   await page.getByRole("link", { name: "Volver al panel" }).last().click();
   await expect(page.getByRole("heading", { name: "Historial" })).toBeVisible();
-  const enlace = page.getByRole("link", { name: "Ver la liquidación de noviembre de 2026" });
+  const enlace = page.getByRole("link", {
+    name: "11-2026: ver la liquidación de noviembre de 2026",
+  });
   const fila = page.getByRole("row").filter({ has: enlace });
   await expect(fila).toContainText("120 kWh");
   await expect(fila).toContainText("$ 53.810");
+  await revisarAccesibilidad(page, "el panel con historial");
   await enlace.click();
   await expect(page).toHaveURL(/\/liquidacionagpe\/resultado\/\d+$/);
   // Abierta desde el historial no es una liquidación recién hecha: sin el aviso de «está lista».
@@ -120,6 +132,7 @@ test("las páginas públicas enlazan la metodología y la política", async ({ p
   await page.goto("/liquidacionagpe");
   await page.getByRole("link", { name: "Cómo se calcula" }).click();
   await expect(page.getByRole("heading", { name: "Cómo se calcula", level: 1 })).toBeVisible();
+  await revisarAccesibilidad(page, "la metodología");
   await page.getByRole("link", { name: "Tope por precio de escasez" }).click();
   await expect(page).toHaveURL(/#tope$/);
 
@@ -127,6 +140,7 @@ test("las páginas públicas enlazan la metodología y la política", async ({ p
   await expect(
     page.getByRole("heading", { name: "Política de tratamiento de datos" }),
   ).toBeVisible();
+  await revisarAccesibilidad(page, "la política de datos");
   await page.getByRole("link", { name: "metodología" }).click();
   await expect(page).toHaveURL(/\/liquidacionagpe\/metodologia$/);
 });

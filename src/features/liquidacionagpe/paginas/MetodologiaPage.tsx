@@ -86,7 +86,7 @@ export function MetodologiaPage() {
 
       <Titulo id="formula" />
       <p>Con la energía de todo el mes:</p>
-      <pre className={estilos.formula}>
+      <pre className={estilos.formula} role="region" aria-label="Fórmula del VE" tabIndex={0}>
         {`Imp  = Σ kWhR del mes          (importación)
 Exp  = Σ kWhD del mes          (exportación)
 Exc1 = mín(Exp, Imp)           (crédito de energía)
@@ -149,7 +149,12 @@ VE = (Exc1 − Imp) × CU  −  Exc1 × Cvm,i,j  +  Σ Exc2ₕ × Pₕ`}
         limita el precio en las horas de escasez. Con los datos diarios de XM, la herramienta lo
         aplica así en cada hora:
       </p>
-      <pre className={estilos.formula}>
+      <pre
+        className={estilos.formula}
+        role="region"
+        aria-label="Regla del tope por hora"
+        tabIndex={0}
+      >
         {`si precio de bolsa ≤ precio de escasez de activación del día:
     Pₕ = precio de bolsa
 si precio de bolsa > precio de escasez de activación del día:

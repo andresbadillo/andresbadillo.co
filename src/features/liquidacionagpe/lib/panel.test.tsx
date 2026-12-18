@@ -94,6 +94,10 @@ describe("TablaHistorial", () => {
     expect(html).toContain(">11-2026<");
     expect(html).toContain('href="/liquidacionagpe/resultado/2"');
     expect(html).toContain('title="noviembre de 2026"');
+    // 8.1: el nombre del enlace empieza por el texto visible (WCAG 2.5.3) y la tabla se puede
+    // desplazar con el teclado en el celular.
+    expect(html).toContain('aria-label="11-2026: ver la liquidación de noviembre de 2026"');
+    expect(html).toContain('role="region" aria-label="Tus liquidaciones" tabindex="0"');
     for (const kwh of ["378 kWh", "450 kWh", "72 kWh", "0 kWh"]) expect(html).toContain(kwh);
     expect(html).toMatch(/Importación.*Exportación.*Exc1.*Exc2.*VE.*Calculada/);
     expect(html).toContain("Saldo a favor");

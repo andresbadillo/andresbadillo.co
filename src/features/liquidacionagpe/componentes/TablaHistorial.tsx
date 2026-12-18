@@ -17,7 +17,8 @@ interface Props {
  */
 export function TablaHistorial({ filas }: Props) {
   return (
-    <div className={estilos.desplazable}>
+    // Con foco (tabIndex) se desplaza de lado con el teclado en pantallas angostas.
+    <div className={estilos.desplazable} role="region" aria-label="Tus liquidaciones" tabIndex={0}>
       <table className={`${estilos.tabla} ${estilos.historial}`}>
         <caption className={controls.srOnly}>Tus liquidaciones</caption>
         <thead>
@@ -46,7 +47,9 @@ export function TablaHistorial({ filas }: Props) {
                   <Link
                     className={estilos.enlaceMes}
                     to={rutaResultado(fila.id)}
-                    aria-label={`Ver la liquidación de ${nombreMes(fila.periodo)}`}
+                    // Empieza por el texto visible (WCAG 2.5.3): quien usa control por voz dice
+                    // «11-2026».
+                    aria-label={`${mesCorto(fila.periodo)}: ver la liquidación de ${nombreMes(fila.periodo)}`}
                     title={nombreMes(fila.periodo)}
                   >
                     <time dateTime={fila.periodo}>{mesCorto(fila.periodo)}</time>

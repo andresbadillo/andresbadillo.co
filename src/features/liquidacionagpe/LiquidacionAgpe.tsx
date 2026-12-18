@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { FocoAlNavegar } from "./componentes/FocoAlNavegar";
 import { CallbackPage } from "./paginas/CallbackPage";
 import { ConsentimientoPage } from "./paginas/ConsentimientoPage";
 import { IngresarPage } from "./paginas/IngresarPage";
@@ -20,6 +21,7 @@ import { SesionAgpeProvider } from "./sesion/SesionAgpe";
 export default function LiquidacionAgpe() {
   return (
     <SesionAgpeProvider>
+      <FocoAlNavegar />
       <Routes>
         <Route index element={<InicioPage />} />
         <Route path="ingresar" element={<IngresarPage />} />

@@ -9,6 +9,20 @@
 .pagina {
   padding-top: clamp(5.5rem, 11vw, 8rem);
   padding-bottom: clamp(3rem, 7vw, 5rem);
+
+  /* Al cambiar de página el foco va al título (FocoAlNavegar): sin anillo, no es un control. */
+  h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+/* Tema claro: el campo blanco casi no se distingue del fondo gris (1,1:1). Un borde de --muted
+ * le da el contraste de 3:1 que pide WCAG 1.4.11. En el oscuro el campo blanco ya resalta. */
+:global([data-theme="light"]) .pagina {
+  :global(input:not([type="checkbox"], [type="radio"], [type="file"])),
+  .campoSelector {
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
 }
 
 .eyebrow {
@@ -419,9 +433,11 @@
   }
 }
 
-/* En móvil la tabla del historial se desplaza de lado en vez de desbordar la página. */
+/* En móvil la tabla del historial se desplaza de lado en vez de desbordar la página. Recibe el
+ * foco para desplazarla con las flechas del teclado. */
 .desplazable {
   overflow-x: auto;
+  border-radius: var(--radius-input);
 }
 
 .historial {
@@ -607,10 +623,11 @@
   /* También se usa en <button>: sin la fuente ni el fondo del navegador. */
   font: inherit;
   background: transparent;
-  border: 1px solid var(--accent);
+  /* --accent-text y no --accent: en el tema claro el naranja de marca da 3,3:1 sobre el fondo. */
+  border: 1px solid var(--accent-text);
   border-radius: var(--radius-pill);
   padding: 0.56rem 1.3rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   cursor: pointer;
 }
@@ -674,6 +691,13 @@
 .archivo:focus-within .botonSecundario {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* Mientras se revisa o se liquida, el botón del archivo se ve inactivo como los demás. */
+.archivo:has(input:disabled) .botonSecundario {
+  opacity: 0.6;
+  cursor: wait;
+  pointer-events: none;
 }
 
 .resumenArchivo .datos {
@@ -748,9 +772,10 @@
   text-underline-offset: 0.2em;
 }
 
+/* Sin cambiar al --accent: en el tema claro no llega a 4,5:1. El subrayado engrosa. */
 .enlaceMes:hover,
 .enlaceMes:focus-visible {
-  color: var(--accent);
+  text-decoration-thickness: 2px;
 }
 
 /* Aporte voluntario por Bre-B (6.3), debajo del resultado. */

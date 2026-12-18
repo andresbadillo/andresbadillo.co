@@ -115,6 +115,15 @@ export function BuscadorEmpresa({
           )}
         </ul>
       ) : null}
+      {/* Cuántas empresas coinciden, para quien usa lector de pantalla (WCAG 4.1.3). */}
+      <p className={controls.srOnly} aria-live="polite">
+        {mostrar && valor.trim() ? resumenResultados(resultados.length) : ""}
+      </p>
     </div>
   );
+}
+
+export function resumenResultados(cantidad: number): string {
+  if (cantidad === 0) return "Sin resultados";
+  return cantidad === 1 ? "1 empresa" : `${cantidad} empresas`;
 }

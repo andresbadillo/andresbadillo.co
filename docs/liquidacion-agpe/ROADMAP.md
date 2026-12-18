@@ -416,7 +416,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 
 | # | Subfase | Estado |
 |---|---|---|
-| 8.1 | Accesibilidad (WCAG 2.1 AA) y móvil | pendiente |
+| 8.1 | Accesibilidad (WCAG 2.1 AA) y móvil. Hecho: revisión con axe-core (dependencia de desarrollo) dentro de `npm run e2e` (`e2e/liquidacionagpe/accesibilidad.ts`): las 11 pantallas del recorrido, del `<main>`, en tema oscuro, claro y en 375 px, más que ninguna se desborde de lado en el celular. Corregido: texto y borde de `.botonSecundario` en `--accent-text` (el naranja de marca daba 3,3:1 en el tema claro); el enlace del mes del historial ya no cambia a `--accent` al pasar el ratón (3,6:1) y su nombre accesible empieza por el texto visible («11-2026: ver la liquidación de…», WCAG 2.5.3); en el tema claro los campos llevan un borde de `--muted` (el blanco sobre el gris daba 1,1:1, WCAG 1.4.11); la tabla del historial y las fórmulas de la metodología se pueden enfocar y desplazar con el teclado; el buscador de empresas anuncia cuántas coinciden (WCAG 4.1.3); al pasar de una página de la herramienta a otra el foco va al `<h1>` (`FocoAlNavegar`, también cuando el título cambia tras la carga); el botón del archivo se ve inactivo mientras se revisa o liquida. Ya estaban bien: `lang="es"`, títulos por página, etiquetas y errores enlazados con `aria-describedby`, `autocomplete` de correo, nombre y código, combobox con teclado, `prefers-reduced-motion` y el foco visible global. **Fuera de la herramienta (sitio, sin tocar; pendientes en la sección 5):** el logo del encabezado tiene un nombre accesible («Ir al inicio») que no incluye su texto visible; `a:hover` global usa `--accent` (3,3:1 en el tema claro); los campos del formulario de contacto no tienen borde en el tema claro. 3 pruebas nuevas | hecho |
 | 8.2 | Rendimiento (tamaño del chunk, arranque en frío) | pendiente |
 | 8.3 | Seguridad: RLS, validación de archivos, límites de tamaño y de peticiones, CSP, secretos | pendiente |
 | 8.4 | Roadmap al día y rama lista para merge | pendiente |
@@ -440,6 +440,9 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | Google Cloud / Microsoft Entra | Cliente OAuth y registro de app (gratuitos) | 2.4 |
 | Resend | Verificar dominio y SMTP de Auth | 2.4 |
 | Vercel y GitHub | Variables de entorno y *secrets* | 2–4 |
+| `src/components/Header/` | Accesibilidad (8.1): el nombre accesible del logo `<AB/>` («Ir al inicio») no incluye su texto visible (WCAG 2.5.3); que empiece por él o quitar el `aria-label` | pendiente, aplazado por Andrés (2026-12-18) |
+| `src/styles/globals.scss` | Accesibilidad (8.1): `a:hover` usa `--accent`, que en el tema claro da 3,3:1 sobre el fondo (WCAG 1.4.3); usar `--accent-text` | pendiente, aplazado por Andrés (2026-12-18) |
+| `src/styles/formControls.module.scss` (contacto, login del admin) | Accesibilidad (8.1): en el tema claro los campos blancos no tienen borde y se confunden con el fondo (1,1:1, WCAG 1.4.11); el mismo borde de `--muted` que ya usa la herramienta | pendiente, aplazado por Andrés (2026-12-18) |
 
 Variables previstas (nombres, sin valores):
 
