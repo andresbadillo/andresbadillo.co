@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 hecha (5.1 a 5.6; landing ajustada a D-026 y D-027). Fase 6 hecha (6.1 a 6.3). Fase 7 en curso (7.1 hecha). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 hecha (5.1 a 5.6; landing ajustada a D-026 y D-027). Fase 6 hecha (6.1 a 6.3). Fase 7 en curso (7.1 y 7.2 hechas). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -409,7 +409,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | # | Subfase | Estado |
 |---|---|---|
 | 7.1 | Metodología. Hecho: página pública `/metodologia` (`MetodologiaPage`) con índice y ocho secciones: qué calcula (hasta el VE), datos que usa (archivo, factura, XM), la fórmula del art. 26 con las mismas etiquetas del desglose, la asignación cronológica de Exc2 (`hx`, con ejemplo; la prorrata solo para comparar), el tope por precio de escasez de D-007 (con el caso de nov-2026 y la lectura alternativa `ponderado_siempre`), preliminar y provisional, normas (174/2021, 101 072/2025, 101 087/2025, 101 097/2026, XM) y lo que no hace. Fórmulas en mono con scroll horizontal en el celular. Enlaces: «Cómo se calcula» junto al botón de la landing, «Ver la metodología» en el ejemplo y «Cómo se calcula» en el aviso del resultado. 4 pruebas | hecho |
-| 7.2 | Política de tratamiento de datos provisional («pendiente de revisión legal») | pendiente |
+| 7.2 | Política de datos. Hecho: la política provisional («pendiente de revisión legal») se revisó contra lo que hace la herramienta hoy y pasa a la versión `2026-12-18-provisional` (cada usuario vuelve a autorizar al ingresar). Cambios: liquidaciones con CU, Cvm y fechas (sin contribución ni AP, D-026) y las anteriores conservadas (D-034); registro de envíos de correo (el PDF no se guarda); límites de liquidaciones y correos como finalidad de seguridad; Cloudflare (Turnstile) y estadísticas de Vercel entre los encargados; a XM no se le envían datos; nueva sección de almacenamiento en el navegador (sesión y ruta de regreso, sin cookies de rastreo); nueva sección de aportes voluntarios por Bre-B (sin datos de pago); enlace a la metodología. 4 pruebas | hecho |
 | 7.3 | Pruebas de punta a punta con el stack local (OTP real en el buzón local de Supabase) y lista de verificación manual para Google y Microsoft | pendiente |
 
 ### Fase 8 — Revisión final · `pendiente`

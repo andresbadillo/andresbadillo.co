@@ -5,8 +5,10 @@ import type { TipoConsentimiento } from "./tipos";
  * Versión vigente de la política de tratamiento de datos de la herramienta. Si cambia, cada
  * usuario vuelve a ver la pantalla de consentimiento (se compara con su último registro).
  */
-export const POLITICA_VERSION = "2026-12-17-provisional";
-export const POLITICA_FECHA = "17 de diciembre de 2026";
+// 2026-12-18: registro de envíos de correo, Cloudflare (anti-robots), estadísticas de visitas,
+// almacenamiento en el navegador y aportes voluntarios por Bre-B (7.2).
+export const POLITICA_VERSION = "2026-12-18-provisional";
+export const POLITICA_FECHA = "18 de diciembre de 2026";
 
 export interface RegistroConsentimiento {
   tipo: TipoConsentimiento;
