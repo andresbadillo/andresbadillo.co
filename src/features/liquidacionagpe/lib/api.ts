@@ -1,4 +1,5 @@
 import { agpe } from "./cliente";
+import type { EnvioCorreo } from "./correo";
 
 /**
  * Cliente de la API de la herramienta (`/api/agpe/*`, mismo origen que la web).
@@ -75,6 +76,8 @@ export interface ResultadoLiquidacion {
 
 export interface RespuestaLiquidacion {
   id: number;
+  /** Envío del PDF por correo (6.2). */
+  correo: EnvioCorreo;
   resultado: ResultadoLiquidacion;
   desglose: RenglonDesglose[];
   precios: { origen: "copia" | "xm" | "copia_sin_xm"; cargados_en: string };
@@ -201,6 +204,14 @@ export async function descargarPlantilla(
     archivo: await respuesta.blob(),
     nombre: nombreArchivo(respuesta, `plantilla-agpe-${periodo}.xlsx`),
   };
+}
+
+/** Vuelve a enviar el PDF al correo de la cuenta (6.2). Devuelve a qué dirección. */
+export async function enviarPorCorreo(id: number): Promise<{ para: string }> {
+  const respuesta = await pedir(`/liquidaciones/${encodeURIComponent(String(id))}/enviar`, {
+    method: "POST",
+  });
+  return (await respuesta.json()) as { para: string };
 }
 
 /** PDF de una liquidación del usuario (6.1), con el nombre de archivo que propone la API. */

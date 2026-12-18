@@ -22,6 +22,7 @@ from agpe_api.autenticacion import (
     VerificadorJWT,
     token_de_cabecera,
 )
+from agpe_api.correo import CORREOS_POR_DIA, CORREOS_POR_USUARIO, ErrorCorreo
 from agpe_api.datos import BaseAgpe, Frontera, fila_liquidacion
 from agpe_core import Periodo, generar_plantilla
 from agpe_core import plantilla as P
@@ -208,6 +209,16 @@ class DatosFalsos:
         self.ventanas: list[datetime] = []
         self.liquidaciones: dict[tuple[str, int], dict] = {}
         self.falla_leer = False
+        self.envios: list[dict] = []
+        self.falla_envios = False
+
+    def envios_desde(self, desde):
+        if self.falla_envios:
+            raise ErrorAlmacen("caída")
+        return list(self.envios)
+
+    def registrar_envio(self, fila):
+        self.envios.append(fila)
 
     def liquidacion_de(self, usuario_id, liquidacion_id):
         if self.falla_leer:
@@ -261,8 +272,9 @@ class PreciosFalsos:
         return ResultadoPrecios(precios_constantes(periodo), self.origen)
 
 
-def cliente(datos=None, proveedor=None, precios=None) -> TestClient:
+def cliente(datos=None, proveedor=None, precios=None, correo=None) -> TestClient:
     contexto = Contexto(
+        correo=correo,
         ajustes=Ajustes(URL, CLAVE),
         verificador=verificador(),
         datos=datos or DatosFalsos(),
@@ -748,3 +760,113 @@ def test_pdf_con_base_caida_responde_503():
     datos.falla_leer = True
     respuesta = cliente(datos).get("/api/agpe/liquidaciones/42/pdf", headers=con_sesion(USUARIO))
     assert respuesta.status_code == 503
+
+
+# --- Correo con el PDF (6.2) ------------------------------------------------------------------
+
+
+class EnviadorFalso:
+    sitio = "https://andresbadillo.co"
+
+    def __init__(self, falla=False):
+        self.falla = falla
+        self.enviados: list[tuple] = []
+
+    def enviar(self, mensaje, idempotencia=None):
+        if self.falla:
+            raise ErrorCorreo("Resend respondió 500")
+        self.enviados.append((mensaje, idempotencia))
+
+
+def test_al_liquidar_se_envia_el_pdf_al_correo_de_la_sesion():
+    datos, correo = DatosFalsos(frontera=FRONTERA), EnviadorFalso()
+    respuesta = liquidar(cliente(datos, correo=correo), usuario_id=USUARIO)
+    assert respuesta.status_code == 200
+    assert respuesta.json()["correo"] == {"estado": "enviado", "para": "persona@ejemplo.com"}
+    [(mensaje, llave)] = correo.enviados
+    assert mensaje.para == "persona@ejemplo.com"
+    assert mensaje.asunto == "Tu liquidación AGPE de noviembre de 2026"
+    assert mensaje.adjunto.startswith(b"%PDF-")
+    assert mensaje.adjunto_nombre == "liquidacion-agpe-2026-11.pdf"
+    assert "https://andresbadillo.co/liquidacionagpe/resultado/42" in mensaje.texto
+    assert llave == "agpe-liquidacion-42"
+    assert datos.envios == [
+        {
+            "usuario_id": str(USUARIO),
+            "liquidacion_id": 42,
+            "motivo": "liquidar",
+            "estado": "enviado",
+        }
+    ]
+
+
+def test_si_el_correo_falla_la_liquidacion_se_guarda_igual():
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos, correo=EnviadorFalso(falla=True)))
+    assert respuesta.status_code == 200
+    assert respuesta.json()["correo"] == {"estado": "fallo"}
+    assert len(datos.guardadas) == 1
+    assert datos.envios[0]["estado"] == "fallo"
+
+
+def test_sin_resend_configurado_se_liquida_sin_correo():
+    datos = DatosFalsos(frontera=FRONTERA)
+    respuesta = liquidar(cliente(datos))
+    assert respuesta.json()["correo"] == {"estado": "sin_configurar"}
+    assert datos.envios == []
+
+
+def test_limite_diario_de_correos_por_usuario_y_total():
+    datos, correo = DatosFalsos(frontera=FRONTERA), EnviadorFalso()
+    datos.envios = [{"usuario_id": str(USUARIO)}] * CORREOS_POR_USUARIO
+    respuesta = liquidar(cliente(datos, correo=correo), usuario_id=USUARIO)
+    assert respuesta.status_code == 200
+    assert respuesta.json()["correo"] == {"estado": "limite", "motivo": "usuario"}
+    assert correo.enviados == []
+
+    datos.envios = [{"usuario_id": str(uuid4())}] * CORREOS_POR_DIA
+    respuesta = liquidar(cliente(datos, correo=correo), usuario_id=USUARIO)
+    assert respuesta.json()["correo"] == {"estado": "limite", "motivo": "dia"}
+
+
+def test_reenviar_el_pdf_de_una_liquidacion_propia():
+    datos, correo = DatosFalsos(frontera=FRONTERA), EnviadorFalso()
+    fila_guardada(datos)
+    c = cliente(datos, correo=correo)
+    respuesta = c.post("/api/agpe/liquidaciones/42/enviar", headers=con_sesion(USUARIO))
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"estado": "enviado", "para": "persona@ejemplo.com"}
+    mensaje, llave = correo.enviados[-1]
+    assert llave is None
+    assert datos.envios[-1]["motivo"] == "reenvio"
+
+
+def test_reenvio_de_otro_usuario_limite_y_fallos():
+    datos, correo = DatosFalsos(frontera=FRONTERA), EnviadorFalso()
+    fila_guardada(datos)
+    ruta = "/api/agpe/liquidaciones/42/enviar"
+    assert cliente(datos, correo=correo).post(ruta, headers=con_sesion()).status_code == 404
+
+    datos.envios = [{"usuario_id": str(USUARIO)}] * CORREOS_POR_USUARIO
+    limite = cliente(datos, correo=correo).post(ruta, headers=con_sesion(USUARIO))
+    assert limite.status_code == 429
+    assert limite.json()["error"]["codigo"] == "limite_correos"
+
+    datos.envios = []
+    caido = cliente(datos, correo=EnviadorFalso(falla=True)).post(ruta, headers=con_sesion(USUARIO))
+    assert caido.status_code == 502
+    sin_config = cliente(datos).post(ruta, headers=con_sesion(USUARIO))
+    assert sin_config.status_code == 503
+    datos.falla_envios = True
+    assert cliente(datos, correo=correo).post(ruta, headers=con_sesion(USUARIO)).status_code == 502
+
+
+def test_sesion_sin_correo_no_envia():
+    datos, correo = DatosFalsos(frontera=FRONTERA), EnviadorFalso()
+    fila_guardada(datos)
+    cabecera = {"Authorization": f"Bearer {firmar(sub=str(USUARIO), email=None)}"}
+    respuesta = cliente(datos, correo=correo).post(
+        "/api/agpe/liquidaciones/42/enviar", headers=cabecera
+    )
+    assert respuesta.status_code == 409
+    assert correo.enviados == []

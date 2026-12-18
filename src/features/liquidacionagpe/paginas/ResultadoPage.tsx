@@ -1,9 +1,10 @@
 import { Seo } from "@/components/Seo/Seo";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Avisos } from "../componentes/Avisos";
 import { TablaDesglose } from "../componentes/TablaDesglose";
-import { descargarPdf, guardarArchivo } from "../lib/api";
+import { descargarPdf, enviarPorCorreo, guardarArchivo } from "../lib/api";
+import { type AvisoCorreo, avisoDeCorreo, envioDeEstado } from "../lib/correo";
 import { capitalizar, formatoFecha, nombreMes } from "../lib/formato";
 import { problemaDe } from "../lib/nueva";
 import {
@@ -40,6 +41,31 @@ export function ResultadoPage() {
   const [estado, setEstado] = useState<Estado>(id ? "cargando" : "no_existe");
   const [masReciente, setMasReciente] = useState<{ id: number; creado_en: string } | null>(null);
   const [descargando, setDescargando] = useState(false);
+  const ubicacion = useLocation();
+  const navigate = useNavigate();
+  // Al llegar desde «Liquidar», la API ya intentó enviar el PDF: se cuenta una sola vez.
+  const [avisoCorreo, setAvisoCorreo] = useState<AvisoCorreo | null>(() =>
+    avisoDeCorreo(envioDeEstado(ubicacion.state)),
+  );
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (ubicacion.state) navigate(ubicacion.pathname, { replace: true, state: null });
+  }, [ubicacion.state, ubicacion.pathname, navigate]);
+
+  const reenviar = async () => {
+    if (!id) return;
+    setEnviando(true);
+    setAvisoCorreo(null);
+    try {
+      const { para } = await enviarPorCorreo(id);
+      setAvisoCorreo({ tipo: "exito", texto: `Te enviamos el PDF a ${para}.` });
+    } catch (error) {
+      setAvisoCorreo({ tipo: "nota", texto: problemaDe(error).mensaje });
+    } finally {
+      setEnviando(false);
+    }
+  };
   const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
   const bajarPdf = async () => {
@@ -181,15 +207,38 @@ export function ResultadoPage() {
         >
           {descargando ? "Preparando el PDF…" : "Descargar PDF"}
         </button>
-        <Link className={estilos.botonSecundario} to={RUTAS.nueva}>
+        <button
+          className={estilos.botonSecundario}
+          type="button"
+          disabled={enviando}
+          onClick={() => void reenviar()}
+        >
+          {enviando ? "Enviando…" : "Enviármelo por correo"}
+        </button>
+        <Link className={estilos.botonNeutro} to={RUTAS.nueva}>
           Nueva liquidación
         </Link>
-        {volver}
+        <Link className={estilos.botonNeutro} to={RUTAS.panel}>
+          Volver al panel
+        </Link>
       </div>
-      {errorPdf ? (
-        <p className={`${estilos.error} ${estilos.bloque}`} role="alert">
-          {errorPdf}
-        </p>
+      {/* El margen va en el contenedor: .exito, .nota y .error lo ponen en 0. */}
+      {avisoCorreo || errorPdf ? (
+        <div className={estilos.bloque}>
+          {avisoCorreo ? (
+            <p
+              className={avisoCorreo.tipo === "exito" ? estilos.exito : estilos.nota}
+              role="status"
+            >
+              {avisoCorreo.texto}
+            </p>
+          ) : null}
+          {errorPdf ? (
+            <p className={estilos.error} role="alert">
+              {errorPdf}
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

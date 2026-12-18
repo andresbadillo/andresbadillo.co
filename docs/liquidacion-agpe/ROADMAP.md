@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 hecha (5.1 a 5.6; landing ajustada a D-026 y D-027). Fase 6 en curso (6.1 hecha). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 hecha (5.1 a 5.6; landing ajustada a D-026 y D-027). Fase 6 en curso (6.1 y 6.2 hechas). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -140,6 +140,7 @@ API:
 | `GET` | `/api/agpe/plantilla?periodo=AAAA-MM` | Excel del mes: una fila por día y tipo (`kWhR`, `kWhD`), columnas `FECHA, ENERGIA, 1..24`. Requiere JWT. |
 | `POST` | `/api/agpe/liquidar` | `multipart/form-data`: archivo + periodo + CU + Cvm,i,j + contribución % + AP %. Valida JWT, lee frontera y precios, calcula, guarda totales, genera el PDF y lo envía por correo. Devuelve el resultado. |
 | `GET` | `/api/agpe/liquidaciones/{id}/pdf` | Regenera el PDF desde los totales guardados (solo el dueño). |
+| `POST` | `/api/agpe/liquidaciones/{id}/enviar` | Vuelve a enviar el PDF al correo de la sesión (solo el dueño, dentro del límite diario). |
 
 - JWT validado contra el JWKS del proyecto (`/auth/v1/.well-known/jwks.json`), con `aud = authenticated` y el emisor del proyecto.
 - La matriz se procesa en memoria y se descarta: no se escribe a disco ni a Storage ni a logs. Solo se guardan totales y resultado.
@@ -400,7 +401,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | # | Subfase | Estado |
 |---|---|---|
 | 6.1 | PDF. Hecho: `agpe_api.pdf` arma una hoja A4 con fpdf2 desde la fila guardada (sin la matriz horaria): logo «<AB/>» con enlace al inicio de la web, marca «Provisional» o «Preliminar», «Cuenta/NIU y datos usados» (Cuenta/NIU, empresa, capacidad, CU, Cvm,i,j, fecha de los precios de XM, fecha del cálculo y versión del motor; sin el correo), desglose de `agpe_core.desglose` hasta el VE (D-026), avisos, «Cómo se calcula» (art. 26 de la 174 modificado por el art. 29 de la 101 072; anexo 4 y tope de la 101 097, o MCm según el modo) y aviso legal. Tipografía del sitio: Inter 400/600 y JetBrains Mono 600 como TTF estáticas recortadas (`agpe_api/fuentes/`, OFL, ~136 KB). `GET /api/agpe/liquidaciones/{id}/pdf` filtra por el usuario del JWT (de otro usuario: 404). Botón «Descargar PDF» en el resultado. Dependencia nueva: `fpdf2` (con `pillow` y `fonttools`). 16 pruebas nuevas en Python | hecho |
-| 6.2 | Envío por Resend con el PDF adjunto; descarga desde el resultado | pendiente |
+| 6.2 | Correo. Hecho: `agpe_api.correo` envía el PDF adjunto por la API HTTP de Resend (misma `RESEND_API_KEY`, remitente `liquidacion@andresbadillo.co`, `AGPE_RESEND_REPLY_TO` opcional) al correo del JWT, con asunto «Tu liquidación AGPE de {mes}», el VE, la marca provisional o preliminar y el enlace al resultado. Se envía al liquidar (con `Idempotency-Key` por liquidación) y con «Enviármelo por correo» en el resultado (`POST /liquidaciones/{id}/enviar`). Si el correo falla, la liquidación se guarda igual y el resultado lo dice. Límites (cuota gratis de 100/día compartida con los códigos de acceso): 10 correos por usuario y 80 en total en 24 horas, contados en `agpe.envios_correo` (migración `20261218141848`; sin dirección ni contenido; RLS sin políticas: solo la API). La API local lee las variables de correo del `.env` y enlaza a `localhost:5173`. En el resultado, «Nueva liquidación» y «Volver al panel» son botones enmarcados en el color del texto (`.botonNeutro`). Probado con un envío real a la cuenta de Andrés. 14 pruebas nuevas en Python y 4 en la web | hecho |
 | 6.3 | Bloque «¿Te sirvió? Invítame un tinto ☕» con QR (`public/liquidacionagpe/breb-qr.png`) y llave, solo después del resultado | pendiente |
 
 ### Fase 7 — Metodología, política de datos, avisos y pruebas de punta a punta · `pendiente`
@@ -447,7 +448,9 @@ Variables previstas (nombres, sin valores):
 # API (solo servidor). Apuntan al mismo proyecto; nombres propios por si un día se separa.
 AGPE_SUPABASE_URL=
 AGPE_SUPABASE_SECRET_KEY=
-AGPE_RESEND_FROM=
+AGPE_RESEND_FROM=          # opcional; por defecto «Liquidación AGPE <liquidacion@andresbadillo.co>»
+AGPE_RESEND_REPLY_TO=      # opcional; a dónde llegan las respuestas
+AGPE_SITIO_URL=            # opcional; por defecto https://andresbadillo.co
 RESEND_API_KEY=            # ya existe
 AGPE_MODO=transicion_bolsa # transicion_bolsa | mcm
 AGPE_HABILITAR_MCM=false

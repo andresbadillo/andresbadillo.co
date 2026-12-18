@@ -518,6 +518,9 @@
 .botonSecundario {
   display: inline-flex;
   align-items: center;
+  /* También se usa en <button>: sin la fuente ni el fondo del navegador. */
+  font: inherit;
+  background: transparent;
   border: 1px solid var(--accent);
   border-radius: var(--radius-pill);
   padding: 0.56rem 1.3rem;
@@ -526,9 +529,40 @@
   cursor: pointer;
 }
 
+.botonSecundario:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .botonSecundario:hover {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* Igual que .botonSecundario, en el color del texto: acciones que no son la principal. */
+.botonNeutro {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--fg);
+  border-radius: var(--radius-pill);
+  padding: 0.56rem 1.3rem;
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botonNeutro:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.botonSecundario:focus-visible,
+.botonNeutro:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* El input de archivo está oculto: el foco se ve en su etiqueta. */

@@ -31,6 +31,15 @@ from agpe_api.autenticacion import (
     resolver_jwks,
     token_de_cabecera,
 )
+from agpe_api.correo import (
+    VENTANA_CORREOS,
+    AjustesCorreo,
+    Enviador,
+    EnviadorResend,
+    ErrorCorreo,
+    cupo_de_correos,
+    mensaje_liquidacion,
+)
 from agpe_api.datos import BaseAgpe, Datos, Frontera, fila_liquidacion
 from agpe_api.errores import ErrorApi
 from agpe_api.liquidacion import (
@@ -76,13 +85,17 @@ class Contexto:
     datos: Datos
     obtener_precios: ObtenerPrecios
     reloj: Callable[[], datetime] = field(default=_ahora)
+    correo: Enviador | None = None
+    """``None`` si no hay ``RESEND_API_KEY``: se liquida igual, sin enviar el PDF."""
 
 
 def contexto_desde_entorno() -> Contexto:
     ajustes = Ajustes.desde_entorno(os.environ)
     datos = BaseAgpe(ajustes.supabase_url, ajustes.clave_secreta)
     cliente_xm = ClienteXM()
+    ajustes_correo = AjustesCorreo.desde_entorno(os.environ)
     return Contexto(
+        correo=None if ajustes_correo is None else EnviadorResend(ajustes_correo),
         ajustes=ajustes,
         verificador=VerificadorJWT(ajustes.emisor_jwt, resolver_jwks(ajustes.url_jwks)),
         datos=datos,
@@ -90,6 +103,65 @@ def contexto_desde_entorno() -> Contexto:
             periodo, almacen=datos, cliente=cliente_xm, ahora=ahora
         ),
     )
+
+
+def enviar_pdf(
+    ctx: Contexto, usuario: Usuario, fila: dict, frontera: Frontera | None, motivo: str
+) -> dict:
+    """Envía el PDF de ``fila`` (con ``id``) al correo del usuario (6.2). Nunca lanza.
+
+    Devuelve ``{"estado": ...}``: ``enviado`` (con ``para``), ``limite`` (con ``motivo``:
+    ``usuario`` o ``dia``), ``sin_correo``, ``sin_configurar`` o ``fallo``.
+    """
+    if ctx.correo is None:
+        return {"estado": "sin_configurar"}
+    if not usuario.correo:
+        return {"estado": "sin_correo"}
+    ahora = ctx.reloj()
+    try:
+        envios = ctx.datos.envios_desde(ahora - VENTANA_CORREOS)
+    except ErrorAlmacen as error:
+        log.error("No se pudo contar los correos enviados: %s", error)
+        return {"estado": "fallo"}
+    sin_cupo = cupo_de_correos(envios, str(usuario.id))
+    if sin_cupo:
+        return {"estado": "limite", "motivo": sin_cupo}
+
+    estado = "fallo"
+    try:
+        pdf = generar_pdf(fila, frontera, ahora)
+        mensaje = mensaje_liquidacion(fila, usuario.correo, pdf, ctx.correo.sitio)
+        # Al liquidar, la llave evita un correo doble si la petición se repite.
+        llave = f"agpe-liquidacion-{fila['id']}" if motivo == "liquidar" else None
+        ctx.correo.enviar(mensaje, idempotencia=llave)
+        estado = "enviado"
+    except ErrorCorreo as error:
+        log.error("No se pudo enviar el correo de la liquidación %s: %s", fila.get("id"), error)
+    except Exception:
+        log.exception("Error al preparar el correo de la liquidación %s", fila.get("id"))
+    try:
+        ctx.datos.registrar_envio(
+            {
+                "usuario_id": str(usuario.id),
+                "liquidacion_id": int(fila["id"]),
+                "motivo": motivo,
+                "estado": estado,
+            }
+        )
+    except ErrorAlmacen as error:
+        log.error("No se pudo registrar el envío: %s", error)
+    if estado == "enviado":
+        return {"estado": "enviado", "para": usuario.correo}
+    return {"estado": "fallo"}
+
+
+MENSAJES_REENVIO = {
+    "limite_usuario": "Ya te enviamos 10 correos en las últimas 24 horas. Descarga el PDF.",
+    "limite_dia": "Hoy se alcanzó el límite de correos de la herramienta. Descarga el PDF.",
+    "sin_correo": "Tu cuenta no tiene un correo al que enviarlo. Descarga el PDF.",
+    "sin_configurar": "El envío por correo no está disponible ahora. Descarga el PDF.",
+    "fallo": "No pudimos enviar el correo. Inténtalo más tarde o descarga el PDF.",
+}
 
 
 def _base_caida(error: ErrorAlmacen, mensaje: str) -> ErrorApi:
@@ -236,6 +308,30 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
             headers={"Content-Disposition": f'attachment; filename="{nombre_archivo(fila)}"'},
         )
 
+    @app.post(f"{PREFIJO}/liquidaciones/{{liquidacion_id}}/enviar")
+    def reenviar_pdf(
+        usuario: Annotated[Usuario, Depends(usuario_actual)],
+        ctx: Annotated[Contexto, Depends(contexto)],
+        liquidacion_id: Annotated[int, Path(ge=1, le=10**15)],
+    ) -> dict:
+        """Vuelve a enviar el PDF al correo del usuario (6.2), dentro del límite diario."""
+        try:
+            fila = ctx.datos.liquidacion_de(usuario.id, liquidacion_id)
+        except ErrorAlmacen as error:
+            raise _base_caida(
+                error, "No pudimos leer la liquidación. Inténtalo de nuevo."
+            ) from error
+        if fila is None:
+            raise ErrorApi(404, "no_existe", "No encontramos esa liquidación en tu cuenta.")
+        envio = enviar_pdf(ctx, usuario, fila, frontera_de(ctx, usuario), "reenvio")
+        estado = envio["estado"]
+        if estado == "enviado":
+            return envio
+        if estado == "limite":
+            raise ErrorApi(429, "limite_correos", MENSAJES_REENVIO[f"limite_{envio['motivo']}"])
+        codigos = {"sin_correo": 409, "sin_configurar": 503, "fallo": 502}
+        raise ErrorApi(codigos[estado], f"correo_{estado}", MENSAJES_REENVIO[estado])
+
     @app.post(f"{PREFIJO}/revisar")
     def revisar_archivo(
         _usuario: Annotated[Usuario, Depends(usuario_actual)],
@@ -299,8 +395,17 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
                 error, "No pudimos guardar la liquidación. Inténtalo de nuevo."
             ) from error
 
+        # El cálculo ya está guardado: si el correo falla, el resultado se muestra igual.
+        guardada = {
+            **fila_liquidacion(usuario.id, frontera.id, resultado, liquidacion.precios_cargados_en),
+            "id": liquidacion_id,
+            "creado_en": ahora.isoformat(),
+        }
+        correo = enviar_pdf(ctx, usuario, guardada, frontera, "liquidar")
+
         return {
             "id": liquidacion_id,
+            "correo": correo,
             "resultado": resultado.model_dump(mode="json"),
             "desglose": [renglon.model_dump(mode="json") for renglon in desglose(resultado)],
             "precios": {

@@ -51,6 +51,8 @@ class Datos(Almacen, Protocol):
     def guardar_liquidacion(self, fila: dict) -> int: ...
     def liquidaciones_desde(self, usuario_id: UUID, desde: datetime) -> list[datetime]: ...
     def liquidacion_de(self, usuario_id: UUID, liquidacion_id: int) -> dict | None: ...
+    def envios_desde(self, desde: datetime) -> list[dict]: ...
+    def registrar_envio(self, fila: dict) -> None: ...
 
 
 class BaseAgpe(SupabaseREST):
@@ -87,6 +89,22 @@ class BaseAgpe(SupabaseREST):
             ],
         )
         return filas[0] if filas else None
+
+    def envios_desde(self, desde: datetime) -> list[dict]:
+        """Correos con el PDF desde ``desde``, de todos los usuarios (solo ``usuario_id``)."""
+        filas = self._pedir(
+            "GET",
+            "envios_correo",
+            [
+                ("select", "usuario_id"),
+                ("creado_en", f"gte.{desde.isoformat()}"),
+                ("limit", "1000"),
+            ],
+        )
+        return list(filas or [])
+
+    def registrar_envio(self, fila: dict) -> None:
+        self._pedir("POST", "envios_correo", [], [fila], prefer="return=minimal")
 
     def liquidaciones_desde(self, usuario_id: UUID, desde: datetime) -> list[datetime]:
         """Cuándo se crearon las liquidaciones del usuario desde ``desde``, en orden (máx. 100)."""

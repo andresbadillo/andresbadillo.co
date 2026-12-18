@@ -107,7 +107,7 @@ export function NuevaPage() {
         contribPct: "0",
         apPct: "0",
       });
-      navigate(rutaResultado(respuesta.id));
+      navigate(rutaResultado(respuesta.id), { state: { correo: respuesta.correo } });
     } catch (error) {
       setProblemaLiquidar(problemaDe(error));
     } finally {
