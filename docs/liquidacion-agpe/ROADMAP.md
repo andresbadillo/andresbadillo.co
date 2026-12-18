@@ -2,9 +2,18 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 hecha (5.1 a 5.6; landing ajustada a D-026 y D-027). Fase 6 hecha (6.1 a 6.3). Fase 7 hecha (7.1 a 7.3). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** las 8 fases están hechas y la rama está lista para el merge (8.4). Motor `agpe_core`, precios de XM bajo demanda (`agpe_xm`), login con código, Google y Microsoft con CAPTCHA, consentimiento, registro de la Cuenta/NIU, API FastAPI en Vercel (`agpe_api`), nueva liquidación, resultado, PDF por correo, Bre-B, metodología, política de datos, pruebas de punta a punta y revisión final de accesibilidad, rendimiento y seguridad. Las migraciones están aplicadas en el proyecto real. Lo que queda está en [Pendientes tras el merge](#pendientes-tras-el-merge).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
-**Última actualización:** 2026-12-17.
+**Última actualización:** 2026-12-18.
+
+### Pendientes tras el merge
+
+- **Publicar la app de Google** (guía, bloque 14; D-033). Mientras siga en «Prueba», solo entran los usuarios de prueba.
+- **Lista manual de Google y Microsoft** ([checklist-e2e.md](checklist-e2e.md)) en producción: no se automatiza porque exige cuentas reales.
+- **Sitemap y enlace en la navegación** (sección 5): decidir si `/liquidacionagpe` y `/liquidacionagpe/metodologia` entran en `sitemap.xml` y si el header enlaza la herramienta.
+- **Accesibilidad del sitio** (sección 5, aplazado): logo del header, `a:hover` y borde de los campos de contacto en el tema claro.
+- **Revisión legal** de la política de datos (hoy `2026-12-18-provisional`).
+- Preguntas abiertas que no bloquean: P-7, P-10 y P-11 (sección 7).
 
 ---
 
@@ -72,10 +81,12 @@ flowchart LR
 | `/liquidacionagpe/consentimiento` | Dos casillas separadas (solo la primera vez o si cambia la versión de la política) | sesión |
 | `/liquidacionagpe/registro` | Registro de la frontera con filtros ≤ 100 kW y precio pactado | sesión + consentimiento |
 | `/liquidacionagpe/panel` | Datos de la frontera, historial, «Nueva liquidación» | frontera |
-| `/liquidacionagpe/nueva` | Mes, plantilla, carga, CU y Cvm,i,j, contribución y AP, validaciones | frontera |
+| `/liquidacionagpe/nueva` | Mes y plantilla, archivo (botón o arrastrar), CU y Cvm,i,j del mes del archivo (sin contribución ni AP, D-026) | frontera |
 | `/liquidacionagpe/resultado/:id` | Desglose, PDF, aviso de correo y, después, el bloque Bre-B | frontera |
 | `/liquidacionagpe/metodologia` | Fórmulas, fuentes de datos, supuestos | — |
 | `/liquidacionagpe/politica-datos` | Política de tratamiento (provisional, «pendiente de revisión legal») | — |
+
+Cada página va en su propio chunk salvo la landing (8.2).
 
 - Un guardián (`AgpeRoute`) encadena: sesión → consentimiento vigente → frontera registrada.
 - Cliente Supabase **propio de la herramienta** (`flowType: 'pkce'`, `detectSessionInUrl` activo solo en el callback y `storageKey` distinto). No se toca `src/lib/supabaseClient.ts` ni el `AuthContext` del admin.
@@ -189,14 +200,15 @@ Métricas verificadas en el catálogo de XM (`ListadoMetricas`) y con datos real
 |---|---|---|
 | `perfiles` | `id` (= `auth.uid()`), `correo`, `nombre`, `proveedor`, `creado_en` | el dueño lee y edita `nombre`. Se crea por trigger al registrarse. |
 | `consentimientos` | `id`, `usuario_id`, `tipo` (`tratamiento_datos` \| `novedades`), `version_politica`, `aceptado`, `registrado_en` | el dueño inserta y lee; no edita ni borra (registro histórico, gana el último por tipo) |
-| `fronteras` | `id`, `usuario_id` **único**, `niu`, **único por (`comercializador_codigo`, `niu`)** (D-029), `codigo_frontera_sic` (opcional; no se pide desde D-031), `operador_red` (opcional desde D-029), `mercado`, `comercializador_codigo`, `comercializador_nombre`, `nivel_tension` (1–4, opcional desde D-030), `capacidad_kw` (> 0 y **≤ 100**), `propiedad_activo` (`OR` \| `usuario`, opcional desde D-029), `creado_en` | el dueño inserta una vez y lee; **sin update ni delete** |
-| `liquidaciones` | `id`, `usuario_id`, `frontera_id`, `periodo`, `modo`, `asignacion`, `imp`, `exp`, `exc1`, `exc2`, `cu`, `cvm`, `contrib_pct`, `ap_pct`, `valor_exc2`, `ve`, `contribucion`, `ap`, `total`, `hora_corte`, `horas_con_tope`, `dias_faltantes`, `horas_sin_precio`, `motor_version`, `creado_en` | el dueño **solo lee**; inserta la API con la clave de servicio |
+| `fronteras` | `id`, `usuario_id` **único**, `niu` (se puede repetir entre usuarios, D-035), `codigo_frontera_sic` (opcional; no se pide desde D-031), `operador_red` (opcional desde D-029), `mercado`, `comercializador_codigo`, `comercializador_nombre`, `nivel_tension` (1–4, opcional desde D-030), `capacidad_kw` (> 0 y **≤ 100**), `propiedad_activo` (`OR` \| `usuario`, opcional desde D-029), `creado_en` | el dueño inserta una vez y lee; **sin update ni delete** |
+| `liquidaciones` | `id`, `usuario_id`, `frontera_id`, `periodo`, `modo`, `asignacion`, `imp`, `exp`, `exc1`, `exc2`, `cu`, `cvm`, `contrib_pct`, `ap_pct`, `valor_exc2`, `ve`, `contribucion`, `ap`, `total`, `regla_tope`, `mcm`, `energia_neta_cu`, `cobro_cvm`, `base_contrib_ap`, `hora_corte`, `horas_con_tope`, `dias_faltantes`, `horas_sin_precio`, `provisional`, `preliminar`, `avisos`, `motor_version`, `precios_cargados_en`, `creado_en` | el dueño **solo lee**; inserta la API con la clave de servicio |
+| `envios_correo` | `id`, `usuario_id`, `liquidacion_id`, `motivo` (`liquidar` \| `reenvio`), `estado` (`enviado` \| `fallo`), `creado_en` (sin dirección ni contenido, 6.2) | sin permisos para el navegador; solo la API |
 | `precios_bolsa` | `fecha`, `hora` (1–24), `precio_bolsa`, `precio_transaccion` (nulo salvo horas con escasez), `fuente`, `cargado_en`; PK (`fecha`, `hora`) | lectura pública; escribe solo el service role |
 | `precios_escasez` | `fecha` (**diaria**), `activacion`, `ponderado`, `escasez_071`, `marginal`, `inferior`, `superior`, `fuente`, `cargado_en` | lectura pública; escribe solo el service role |
 | `mcm` | `mes`, `valor` (COP/kWh), `fuente`, `cargado_en` | lectura pública; escribe solo el service role |
 | `agentes` | `codigo`, `nombre`, `actividad`, `estado`, `fuente`, `cargado_en` | lectura pública; escribe solo el service role |
 
-Diferencias con el planteamiento inicial (ver decisiones D-008, D-010 y pregunta P-3): `precios_escasez` es diaria, `precios_bolsa` guarda también el precio de transacción, las liquidaciones solo las escribe la API y el NIU es único por operador de red (D-016).
+Diferencias con el planteamiento inicial (ver decisiones D-008, D-010 y pregunta P-3): `precios_escasez` es diaria, `precios_bolsa` guarda también el precio de transacción, las liquidaciones solo las escribe la API y el NIU se puede repetir (D-016, revisada por D-029 y D-035). La API exige además el consentimiento vigente antes de revisar o liquidar un archivo (8.3).
 
 ---
 
@@ -412,14 +424,14 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 7.2 | Política de datos. Hecho: la política provisional («pendiente de revisión legal») se revisó contra lo que hace la herramienta hoy y pasa a la versión `2026-12-18-provisional` (cada usuario vuelve a autorizar al ingresar). Cambios: liquidaciones con CU, Cvm y fechas (sin contribución ni AP, D-026) y las anteriores conservadas (D-034); registro de envíos de correo (el PDF no se guarda); límites de liquidaciones y correos como finalidad de seguridad; Cloudflare (Turnstile) y estadísticas de Vercel entre los encargados; a XM no se le envían datos; nueva sección de almacenamiento en el navegador (sesión y ruta de regreso, sin cookies de rastreo); nueva sección de aportes voluntarios por Bre-B (sin datos de pago); enlace a la metodología. 4 pruebas | hecho |
 | 7.3 | Pruebas de punta a punta. Hecho: Playwright (Chromium) con `npm run e2e`, fuera de `verify` y del CI. Corren contra el Supabase local en Docker (sin Studio ni servicios que no se usan; `playwright.config.ts` se niega si la URL no es local), con su propia API (8078, sin `RESEND_API_KEY`: no sale ningún correo) y un build de producción servido en el 5174, sin chocar con `npm run dev`. Antes de correr borra los usuarios de prueba, vacía el buzón y carga los precios grabados de nov-2026 (`e2e/liquidacionagpe/semilla.py`), así que no se consulta XM y el resultado es fijo. 2 pruebas: un usuario nuevo de punta a punta (código leído del buzón local, autorización, registro de la Cuenta/NIU, selector de mes y plantilla, archivo, CU y Cvm, resultado con desglose y VE = $ 53.810 comprobado a mano, PDF, reenvío sin correo configurado, historial) y los enlaces de metodología y política. En `supabase/config.toml` (solo local): registro abierto y plantilla de correo con el código. Lista manual para Google y Microsoft en `checklist-e2e.md` | hecho |
 
-### Fase 8 — Revisión final · `pendiente`
+### Fase 8 — Revisión final · `hecha`
 
 | # | Subfase | Estado |
 |---|---|---|
 | 8.1 | Accesibilidad (WCAG 2.1 AA) y móvil. Hecho: revisión con axe-core (dependencia de desarrollo) dentro de `npm run e2e` (`e2e/liquidacionagpe/accesibilidad.ts`): las 11 pantallas del recorrido, del `<main>`, en tema oscuro, claro y en 375 px, más que ninguna se desborde de lado en el celular. Corregido: texto y borde de `.botonSecundario` en `--accent-text` (el naranja de marca daba 3,3:1 en el tema claro); el enlace del mes del historial ya no cambia a `--accent` al pasar el ratón (3,6:1) y su nombre accesible empieza por el texto visible («11-2026: ver la liquidación de…», WCAG 2.5.3); en el tema claro los campos llevan un borde de `--muted` (el blanco sobre el gris daba 1,1:1, WCAG 1.4.11); la tabla del historial y las fórmulas de la metodología se pueden enfocar y desplazar con el teclado; el buscador de empresas anuncia cuántas coinciden (WCAG 4.1.3); al pasar de una página de la herramienta a otra el foco va al `<h1>` (`FocoAlNavegar`, también cuando el título cambia tras la carga); el botón del archivo se ve inactivo mientras se revisa o liquida. Ya estaban bien: `lang="es"`, títulos por página, etiquetas y errores enlazados con `aria-describedby`, `autocomplete` de correo, nombre y código, combobox con teclado, `prefers-reduced-motion` y el foco visible global. **Fuera de la herramienta (sitio, sin tocar; pendientes en la sección 5):** el logo del encabezado tiene un nombre accesible («Ir al inicio») que no incluye su texto visible; `a:hover` global usa `--accent` (3,3:1 en el tema claro); los campos del formulario de contacto no tienen borde en el tema claro. 3 pruebas nuevas | hecho |
 | 8.2 | Rendimiento (tamaño del chunk, arranque en frío). Hecho, medido en local: el chunk de la herramienta era solo código propio, 79 kB (24,8 kB gzip), sin librerías (Supabase y React vienen en el bundle del sitio). Ahora cada página va en su propio chunk (`React.lazy` en `LiquidacionAgpe.tsx`, con un `Suspense` que deja el espacio de la página) salvo la landing: el chunk de entrada baja a 17,5 kB (6,7 kB gzip) y cada página pesa de 0,8 a 3,8 kB gzip. API: importarla tardaba ≈ 4,5 s en local y fpdf2 (con pillow y fonttools) era ≈ 1,8 s; ahora se importa solo al generar un PDF (`_clase_documento` en `agpe_api.pdf`), y el arranque baja a ≈ 2,5 s (lo que queda: FastAPI ≈ 1,2 s y el motor con pandas y openpyxl ≈ 1,1 s, que usan la plantilla, la revisión y la liquidación). Además, el panel y `/nueva` despiertan la API con `GET /salud` al abrirse (`precalentarApi`, como mucho cada 5 min, sin sesión ni espera), así el arranque en frío pasa mientras la persona lee y no al descargar la plantilla o subir el archivo. Medido en el preview del commit `5877c64` (2026-12-18, IAD1, desde el navegador con la sesión de Vercel porque el preview está protegido): primera petición a `/salud` tras el despliegue ≈ 4,0 s (antes ≈ 4,8 s; una sola muestra, incluye la red) y 150–220 ms en caliente; la landing solo baja el chunk de entrada (7,3 kB transferidos) y la metodología el suyo (3,9 kB). Fuera de la herramienta (sin tocar): el bundle principal del sitio pesa 558 kB (166 kB gzip), con supabase-js completo (auth, storage, realtime, postgrest). 3 pruebas nuevas | hecho |
 | 8.3 | Seguridad: RLS, validación de archivos, límites de tamaño y de peticiones, CSP, secretos. Hecho: revisión de la rama contra `master` sin vulnerabilidades. JWT con algoritmos fijos (ES256/RS256), `aud`, `iss`, `exp`, `sub` y `role`; toda consulta con la clave secreta filtra por el usuario del JWT (PDF y reenvío de otro: 404); URLs de PostgREST con `urlencode` y solo valores del servidor; RLS con permisos por columna, frontera y liquidaciones inmutables desde el navegador, `envios_correo` sin permisos y `crear_perfil` con `search_path` vacío; HTML del correo escapado y destinatario del JWT; .xlsx con firma, tamaños y `defusedxml` (sin XXE); `volver` limitado a `/liquidacionagpe/`; sin `dangerouslySetInnerHTML`; CSP sin `unsafe-eval` ni comodines; sin secretos en los commits; `npm audit` y `pip-audit` sin vulnerabilidades. Corregido: la API exige el consentimiento vigente en `/revisar` y `/liquidar` (403 `sin_consentimiento`; antes solo lo pedía el front), con la versión de la política en `agpe_api.datos.POLITICA_VERSION` y una prueba que la compara con la del front. D-035: la Cuenta/NIU se puede repetir (migración `20261218210926`, aplicada en local y en el proyecto real; pgTAP: 54 → 53 pruebas, todas en verde). Además: `FocoAlNavegar` (8.1) ya no le quita el foco a un control que la persona está usando (cerraba el selector de mes en la prueba de punta a punta de vez en cuando). Migración aplicada también en el proyecto real (2026-12-18). 8 pruebas de Python nuevas | hecho |
-| 8.4 | Roadmap al día y rama lista para merge | pendiente |
+| 8.4 | Roadmap al día y rama lista para merge. Hecho: encabezado y [Pendientes tras el merge](#pendientes-tras-el-merge); rutas (2.1) y modelo de datos (2.6) al día con D-026, D-035, `envios_correo` y las columnas reales de `liquidaciones`. Rama sin cambios por commitear, al día con su remoto y sin commits nuevos en `master` (el merge no tiene conflictos). Verificación completa en verde: `npm run verify` (generados, tipos, lint, vitest, build con sitemap y `npm audit`), ruff, pytest, `uv lock --check`, pgTAP y `npm run e2e` | hecho |
 
 ---
 
@@ -435,7 +447,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | `vite.config.ts` | Proxy de desarrollo `/api/agpe` → `127.0.0.1:8077` (o `AGPE_API_PUERTO`); no afecta el build ni producción (aprobado por Andrés) | hecho (inicio de la Fase 5) |
 | `.github/workflows/` | `agpe-python.yml`: en cada push o PR que toque `agpe/`, `api/agpe.py`, `requirements.txt` o `.python-version`, corre `uv sync --locked`, ruff (lint y formato) y pytest, sin red ni secretos. Ya no hay cron de XM (D-023) | hecho (cierre de la Fase 4) |
 | `.env.example` | Variables nuevas (ver abajo) | cada fase |
-| `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` al sitemap y quizá un enlace en el header | 7 |
+| `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` (y la metodología) al sitemap y quizá un enlace en el header | pendiente: decide Andrés tras el merge |
 | Supabase (proyecto de la web) | Esquema `agpe` (hecho, 2.2), esquema expuesto en la Data API (2.4), registro público con CAPTCHA (2.5), `supabase/config.toml` y README (hecho) | 2.2–2.5 |
 | Google Cloud / Microsoft Entra | Cliente OAuth y registro de app (gratuitos) | 2.4 |
 | Resend | Verificar dominio y SMTP de Auth | 2.4 |
