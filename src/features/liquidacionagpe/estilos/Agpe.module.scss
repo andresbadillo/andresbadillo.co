@@ -307,3 +307,117 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* --- Panel (5.4) ------------------------------------------------------------------------ */
+
+/* Datos de la frontera: etiqueta en metadatos y valor debajo. */
+.datos {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+
+  dt {
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+  }
+}
+
+/* En móvil la tabla del historial se desplaza de lado en vez de desbordar la página. */
+.desplazable {
+  overflow-x: auto;
+}
+
+.historial {
+  thead th {
+    padding-bottom: var(--space-3);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  thead th:not(:first-child) {
+    text-align: right;
+  }
+
+  tbody th {
+    color: var(--fg);
+    white-space: nowrap;
+  }
+}
+
+/* --- Buscador de empresa (registro) -------------------------------------------------------
+ * Lista propia en lugar del datalist nativo. Mismos colores que los campos blancos
+ * (--home-form-input-*); la opción activa en --accent. El contenedor sube a z-index 1 para que
+ * la lista abierta tape lo que viene después (los íconos del footer tienen posición propia);
+ * dentro, la lista usa un z-index local.
+ */
+.buscador {
+  position: relative;
+  z-index: 1;
+}
+
+.sugerencias {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  max-height: 18rem;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--radius-input);
+  background: var(--home-form-input-bg);
+  color: var(--home-form-input-fg);
+  box-shadow: var(--shadow);
+
+  /* Barra delgada en píldora, sin flechas: gris sobre el fondo blanco del campo y naranja al
+   * pasar el ratón. Chrome, Edge y Safari usan los pseudoelementos; Firefox, scrollbar-color. */
+  &::-webkit-scrollbar {
+    width: 0.5rem;
+  }
+
+  &::-webkit-scrollbar-track {
+    margin: var(--space-1) 0;
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid var(--home-form-input-bg);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--home-form-input-fg) 28%, transparent);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+
+  @supports (-moz-appearance: none) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--home-form-input-fg) 28%, transparent) transparent;
+  }
+
+  li {
+    padding: var(--space-2) var(--space-3);
+    font-size: 0.92rem;
+    line-height: 1.35;
+    cursor: pointer;
+  }
+}
+
+.sugerenciaActiva {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.sugerencias .sinResultados {
+  color: var(--muted);
+  cursor: default;
+}

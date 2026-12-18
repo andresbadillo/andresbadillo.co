@@ -1,5 +1,5 @@
 import type { RenglonDesglose } from "../lib/api";
-import { formatoPesos, formatoValor } from "../lib/formato";
+import { formatoValor, resumenVe } from "../lib/formato";
 import controls from "@/styles/formControls.module.scss";
 import estilos from "../estilos/Agpe.module.scss";
 
@@ -43,10 +43,10 @@ export function TablaDesglose({ renglones, titulo }: Props) {
         <tfoot>
           <tr className={estilos.filaTotal}>
             <th scope="row">
-              {Math.round(ve.valor) < 0 ? "A pagar" : "Saldo a favor"}
+              {resumenVe(ve.valor).etiqueta}
               <span className={estilos.subetiqueta}>Valor de los excedentes (VE)</span>
             </th>
-            <td>{formatoPesos(Math.abs(ve.valor))}</td>
+            <td>{resumenVe(ve.valor).texto}</td>
           </tr>
         </tfoot>
       )}

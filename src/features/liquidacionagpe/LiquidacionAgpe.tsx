@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { CallbackPage } from "./paginas/CallbackPage";
 import { ConsentimientoPage } from "./paginas/ConsentimientoPage";
 import { IngresarPage } from "./paginas/IngresarPage";
+import { NuevaPage } from "./paginas/NuevaPage";
 import { InicioPage } from "./paginas/InicioPage";
 import { PanelPage } from "./paginas/PanelPage";
 import { PoliticaDatosPage } from "./paginas/PoliticaDatosPage";
@@ -28,6 +29,7 @@ export default function LiquidacionAgpe() {
         </Route>
         <Route element={<AgpeRoute />}>
           <Route path="panel" element={<PanelPage />} />
+          <Route path="nueva" element={<NuevaPage />} />
         </Route>
         <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />
       </Routes>

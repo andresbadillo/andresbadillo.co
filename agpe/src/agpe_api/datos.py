@@ -22,13 +22,13 @@ class Frontera:
     id: int
     niu: str
     codigo_frontera_sic: str | None
-    operador_red: str
+    operador_red: str | None
     mercado: str | None
     comercializador_codigo: str
     comercializador_nombre: str
-    nivel_tension: int
+    nivel_tension: int | None
     capacidad_kw: float
-    propiedad_activo: str
+    propiedad_activo: str | None
 
 
 COLUMNAS_FRONTERA = (

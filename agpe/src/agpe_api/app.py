@@ -229,7 +229,7 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
         tarifa = leer_tarifa(cu, cvm, contrib_pct, ap_pct)
         frontera = frontera_de(ctx, usuario)
         if frontera is None:
-            raise ErrorApi(409, "sin_frontera", "Primero registra tu frontera.")
+            raise ErrorApi(409, "sin_frontera", "Primero registra tu Cuenta/NIU.")
         try:
             recientes = ctx.datos.liquidaciones_desde(usuario.id, ahora - VENTANA_LIMITE)
         except ErrorAlmacen as error:

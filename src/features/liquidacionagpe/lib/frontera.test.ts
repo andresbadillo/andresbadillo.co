@@ -2,22 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./cliente", () => ({ agpe: {} }));
 
-const { errorDeRegistro, FORMULARIO_VACIO, leerCapacidad, validarFrontera } =
-  await import("./frontera");
+const {
+  buscarEmpresa,
+  errorDeRegistro,
+  filtrarEmpresas,
+  FORMULARIO_VACIO,
+  leerCapacidad,
+  validarFrontera,
+} = await import("./frontera");
 
-const AGENTES = {
-  operadores: [{ codigo: "EPSD", nombre: "CELSIA COLOMBIA S.A. E.S.P." }],
-  comercializadores: [{ codigo: "EPSC", nombre: "CELSIA COMERCIALIZADOR" }],
-};
+const AGENTES = [{ codigo: "EPSC", nombre: "CELSIA COMERCIALIZADOR" }];
 
 const VALIDO = {
   ...FORMULARIO_VACIO,
   niu: "123456-7",
-  operadorRed: "EPSD",
-  comercializador: "EPSC",
-  nivelTension: "1",
+  comercializador: "CELSIA COMERCIALIZADOR",
   capacidadKw: "4,5",
-  propiedadActivo: "OR" as const,
   precioPactado: "no" as const,
 };
 
@@ -58,27 +58,57 @@ describe("validarFrontera", () => {
     );
   });
 
-  it("NIU y SIC con el patrón de la base", () => {
+  it("Cuenta/NIU con el patrón de la base", () => {
     expect(validarFrontera({ ...VALIDO, niu: "" }, AGENTES).niu).toBeTruthy();
     expect(validarFrontera({ ...VALIDO, niu: "12 34" }, AGENTES).niu).toBeTruthy();
     expect(validarFrontera({ ...VALIDO, niu: "x".repeat(31) }, AGENTES).niu).toBeTruthy();
-    expect(validarFrontera({ ...VALIDO, codigoSic: "Frt-0001" }, AGENTES)).toEqual({});
-    expect(validarFrontera({ ...VALIDO, codigoSic: "Frt 1" }, AGENTES).codigoSic).toBeTruthy();
   });
 
-  it("OR y comercializador deben estar en la lista de XM", () => {
-    const errores = validarFrontera(
-      { ...VALIDO, operadorRed: "XXXX", comercializador: "" },
-      AGENTES,
-    );
-    expect(errores.operadorRed).toBeTruthy();
-    expect(errores.comercializador).toBeTruthy();
+  it("la empresa que factura debe estar en la lista de XM", () => {
+    expect(
+      validarFrontera({ ...VALIDO, comercializador: "" }, AGENTES).comercializador,
+    ).toBeTruthy();
+    expect(
+      validarFrontera({ ...VALIDO, comercializador: "XXXX" }, AGENTES).comercializador,
+    ).toBeTruthy();
+  });
+});
+
+describe("buscarEmpresa", () => {
+  it("encuentra el nombre completo sin importar mayúsculas, tildes ni espacios", () => {
+    expect(buscarEmpresa("celsia  comercializador ", AGENTES)?.codigo).toBe("EPSC");
+    expect(buscarEmpresa("CELSÍA COMERCIALIZADOR", AGENTES)?.codigo).toBe("EPSC");
   });
 
-  it("nivel de tensión 1 a 4 y propiedad obligatoria", () => {
-    const errores = validarFrontera({ ...VALIDO, nivelTension: "5", propiedadActivo: "" }, AGENTES);
-    expect(errores.nivelTension).toBeTruthy();
-    expect(errores.propiedadActivo).toBeTruthy();
+  it("un pedazo del nombre no basta", () => {
+    expect(buscarEmpresa("celsia", AGENTES)).toBeUndefined();
+    expect(buscarEmpresa("", AGENTES)).toBeUndefined();
+    expect(
+      validarFrontera({ ...VALIDO, comercializador: "celsia" }, AGENTES).comercializador,
+    ).toMatch(/sugerencias/);
+  });
+});
+
+describe("filtrarEmpresas", () => {
+  const LISTA = [
+    { codigo: "A", nombre: "EMPRESAS PÚBLICAS DE MEDELLÍN E.S.P." },
+    { codigo: "B", nombre: "CELSIA COLOMBIA S.A. E.S.P." },
+    { codigo: "C", nombre: "ENERGÍA DE PEREIRA S.A. E.S.P." },
+  ];
+
+  it("filtra por cualquier parte del nombre, sin tildes ni mayúsculas", () => {
+    expect(filtrarEmpresas("medellin", LISTA).map((e) => e.codigo)).toEqual(["A"]);
+    expect(filtrarEmpresas("  celsia ", LISTA).map((e) => e.codigo)).toEqual(["B"]);
+  });
+
+  it("primero las que empiezan con el texto", () => {
+    expect(filtrarEmpresas("ener", LISTA).map((e) => e.codigo)).toEqual(["C"]);
+    expect(filtrarEmpresas("e", LISTA).map((e) => e.codigo)).toEqual(["A", "C", "B"]);
+  });
+
+  it("sin texto devuelve todas y sin coincidencias ninguna", () => {
+    expect(filtrarEmpresas("", LISTA)).toHaveLength(3);
+    expect(filtrarEmpresas("xyz", LISTA)).toEqual([]);
   });
 });
 
@@ -88,12 +118,12 @@ describe("errorDeRegistro", () => {
       code: "23505",
       message: 'duplicate key value violates unique constraint "fronteras_usuario_id_key"',
     });
-    expect(cuenta.message).toMatch(/ya tiene una frontera/);
+    expect(cuenta.message).toMatch(/Ya tienes una Cuenta\/NIU/);
     expect(cuenta.campo).toBeUndefined();
 
     const niu = errorDeRegistro({
       code: "23505",
-      message: 'duplicate key value violates unique constraint "fronteras_operador_red_niu_key"',
+      message: 'duplicate key value violates unique constraint "fronteras_comercializador_niu_key"',
     });
     expect(niu.campo).toBe("niu");
   });

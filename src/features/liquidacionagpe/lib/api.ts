@@ -13,13 +13,13 @@ export interface Frontera {
   id: number;
   niu: string;
   codigo_frontera_sic: string | null;
-  operador_red: string;
+  operador_red: string | null;
   mercado: string | null;
   comercializador_codigo: string;
   comercializador_nombre: string;
-  nivel_tension: number;
+  nivel_tension: number | null;
   capacidad_kw: number;
-  propiedad_activo: string;
+  propiedad_activo: string | null;
 }
 
 export interface RespuestaSesion {

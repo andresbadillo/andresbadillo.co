@@ -1,50 +1,78 @@
 import type { Frontera } from "./api";
 import { agpe } from "./cliente";
-import type { PropiedadActivo } from "./tipos";
 
 /**
- * Registro de la frontera (5.3). El navegador inserta con su sesión: RLS deja insertar una sola
- * fila propia y nunca editarla ni borrarla (supabase/migrations/20261217165849_agpe_schema.sql).
+ * Registro de la Cuenta/NIU (5.3; en el código y la base, «frontera»). El navegador inserta con
+ * su sesión: RLS deja insertar una sola fila propia y nunca editarla ni borrarla
+ * (supabase/migrations/20261217165849_agpe_schema.sql).
+ *
+ * D-029 y D-030: se pide solo quién factura la energía (el comercializador). El operador de red,
+ * la propiedad de los activos y el nivel de tensión no entran en el cálculo, así que no se preguntan.
  */
 
 export const CAPACIDAD_MAXIMA_KW = 100;
 const PATRON_CODIGO = /^[A-Za-z0-9-]{1,30}$/;
 
+/** Empresa que factura la energía (comercializador en el ListadoAgentes de XM). */
 export interface Agente {
   codigo: string;
   nombre: string;
 }
 
-export interface Agentes {
-  operadores: Agente[];
-  comercializadores: Agente[];
-}
-
 /** Lo que escribe el usuario, tal cual sale del formulario. */
 export interface FormularioFrontera {
   niu: string;
-  codigoSic: string;
-  operadorRed: string;
+  /** Nombre de la empresa tal como lo escribe o elige el usuario (se busca en la lista). */
   comercializador: string;
-  nivelTension: string;
   capacidadKw: string;
-  propiedadActivo: PropiedadActivo | "";
   /** «¿Vendes a un precio pactado?»: solo «no» deja seguir. */
   precioPactado: "si" | "no" | "";
 }
 
 export const FORMULARIO_VACIO: FormularioFrontera = {
   niu: "",
-  codigoSic: "",
-  operadorRed: "",
   comercializador: "",
-  nivelTension: "",
   capacidadKw: "",
-  propiedadActivo: "",
   precioPactado: "",
 };
 
 export type ErroresFrontera = Partial<Record<keyof FormularioFrontera, string>>;
+
+/** Mayúsculas, sin tildes y con un solo espacio: «Celsia  Colombia» = «CELSIA COLOMBIA». */
+function normalizar(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * Empresas cuyo nombre contiene el texto (sin importar mayúsculas, tildes ni espacios), por
+ * orden: primero las que empiezan con el texto. Sin texto, todas.
+ */
+export function filtrarEmpresas(texto: string, lista: readonly Agente[]): Agente[] {
+  const buscado = normalizar(texto);
+  if (!buscado) return [...lista];
+  const empiezan: Agente[] = [];
+  const contienen: Agente[] = [];
+  for (const empresa of lista) {
+    const nombre = normalizar(empresa.nombre);
+    if (nombre.startsWith(buscado)) empiezan.push(empresa);
+    else if (nombre.includes(buscado)) contienen.push(empresa);
+  }
+  return [...empiezan, ...contienen];
+}
+
+/**
+ * Busca la empresa por su nombre completo, sin importar mayúsculas, tildes ni espacios de más.
+ * Un pedazo del nombre no basta: el usuario debe elegir una de las sugerencias.
+ */
+export function buscarEmpresa(texto: string, lista: readonly Agente[]): Agente | undefined {
+  const buscado = normalizar(texto);
+  return buscado ? lista.find((a) => normalizar(a.nombre) === buscado) : undefined;
+}
 
 /** Acepta coma o punto decimal: «4,5» y «4.5» son 4,5 kW. */
 export function leerCapacidad(texto: string): number {
@@ -55,24 +83,20 @@ export function leerCapacidad(texto: string): number {
 
 /**
  * Valida el formulario con las mismas reglas que la base. Devuelve los errores por campo
- * (vacío = válido). `agentes` asegura que el OR y el comercializador sean de la lista.
+ * (vacío = válido). `comercializadores` asegura que la empresa sea de la lista de XM.
  */
-export function validarFrontera(f: FormularioFrontera, agentes: Agentes): ErroresFrontera {
+export function validarFrontera(
+  f: FormularioFrontera,
+  comercializadores: readonly Agente[],
+): ErroresFrontera {
   const errores: ErroresFrontera = {};
   if (!PATRON_CODIGO.test(f.niu.trim())) {
-    errores.niu = "Escribe el NIU como aparece en tu factura: letras, números o guiones.";
+    errores.niu = "Escribe la Cuenta/NIU como aparece en tu factura: letras, números o guiones.";
   }
-  if (f.codigoSic.trim() && !PATRON_CODIGO.test(f.codigoSic.trim())) {
-    errores.codigoSic = "El código SIC solo lleva letras, números o guiones.";
-  }
-  if (!agentes.operadores.some((a) => a.codigo === f.operadorRed)) {
-    errores.operadorRed = "Elige tu operador de red.";
-  }
-  if (!agentes.comercializadores.some((a) => a.codigo === f.comercializador)) {
-    errores.comercializador = "Elige tu comercializador.";
-  }
-  if (!["1", "2", "3", "4"].includes(f.nivelTension)) {
-    errores.nivelTension = "Elige el nivel de tensión.";
+  if (!f.comercializador.trim()) {
+    errores.comercializador = "Escribe o elige la empresa que te factura la energía.";
+  } else if (!buscarEmpresa(f.comercializador, comercializadores)) {
+    errores.comercializador = "Elige la empresa de la lista de sugerencias.";
   }
   const capacidad = leerCapacidad(f.capacidadKw);
   if (!Number.isFinite(capacidad) || capacidad <= 0) {
@@ -81,9 +105,6 @@ export function validarFrontera(f: FormularioFrontera, agentes: Agentes): Errore
     errores.capacidadKw = "La herramienta es solo para AGPE de hasta 100 kW.";
   } else if (Math.round(capacidad * 1000) !== capacidad * 1000) {
     errores.capacidadKw = "Usa como máximo tres decimales.";
-  }
-  if (f.propiedadActivo !== "OR" && f.propiedadActivo !== "usuario") {
-    errores.propiedadActivo = "Indica de quién son los activos de conexión.";
   }
   if (f.precioPactado !== "no") {
     errores.precioPactado =
@@ -94,7 +115,7 @@ export function validarFrontera(f: FormularioFrontera, agentes: Agentes): Errore
   return errores;
 }
 
-/** Lee la frontera del usuario (o `null` si aún no la registra). */
+/** Lee la Cuenta/NIU del usuario (o `null` si aún no la registra). */
 export async function leerFrontera(): Promise<Frontera | null> {
   const { data, error } = await agpe
     .from("fronteras")
@@ -106,21 +127,16 @@ export async function leerFrontera(): Promise<Frontera | null> {
   return data ? { ...data, capacidad_kw: Number(data.capacidad_kw) } : null;
 }
 
-/** Operadores de red y comercializadores en operación, según el ListadoAgentes de XM. */
-export async function leerAgentes(): Promise<Agentes> {
+/** Comercializadores en operación según el ListadoAgentes de XM, por nombre. */
+export async function leerComercializadores(): Promise<Agente[]> {
   const { data, error } = await agpe
     .from("agentes")
-    .select("codigo, nombre, actividad")
+    .select("codigo, nombre")
     .eq("estado", "OPERACION")
-    .in("actividad", ["DISTRIBUCIÓN", "COMERCIALIZACIÓN"])
+    .eq("actividad", "COMERCIALIZACIÓN")
     .order("nombre");
   if (error) throw error;
-  const filas = data ?? [];
-  const de = (actividad: string) =>
-    filas
-      .filter((f) => f.actividad === actividad)
-      .map(({ codigo, nombre }) => ({ codigo, nombre }));
-  return { operadores: de("DISTRIBUCIÓN"), comercializadores: de("COMERCIALIZACIÓN") };
+  return data ?? [];
 }
 
 export class ErrorRegistro extends Error {
@@ -137,32 +153,33 @@ export class ErrorRegistro extends Error {
 export function errorDeRegistro(error: { code?: string; message?: string }): ErrorRegistro {
   if (error.code === "23505") {
     if ((error.message ?? "").includes("usuario_id")) {
-      return new ErrorRegistro("Tu cuenta ya tiene una frontera registrada.");
+      return new ErrorRegistro("Ya tienes una Cuenta/NIU registrada.");
     }
     return new ErrorRegistro(
-      "Ese NIU ya está registrado con este operador de red en otra cuenta. Si es tuyo, escríbeme.",
+      "Esa Cuenta/NIU ya está registrada con esa empresa por otro usuario. Si es tuya, escríbeme.",
       "niu",
     );
   }
   if (error.code === "23514") {
     return new ErrorRegistro("Algún dato no cumple las reglas. Revísalos e inténtalo de nuevo.");
   }
-  return new ErrorRegistro("No pudimos registrar tu frontera. Inténtalo de nuevo.");
+  return new ErrorRegistro("No pudimos registrar tu Cuenta/NIU. Inténtalo de nuevo.");
 }
 
-/** Inserta la frontera (una sola vez). Lanza `ErrorRegistro` con un mensaje para el usuario. */
-export async function registrarFrontera(f: FormularioFrontera, agentes: Agentes): Promise<void> {
-  const comercializador = agentes.comercializadores.find((a) => a.codigo === f.comercializador);
-  if (!comercializador) throw new ErrorRegistro("Elige tu comercializador.", "comercializador");
+/** Inserta la Cuenta/NIU (una sola vez). Lanza `ErrorRegistro` con un mensaje para el usuario. */
+export async function registrarFrontera(
+  f: FormularioFrontera,
+  comercializadores: readonly Agente[],
+): Promise<void> {
+  const empresa = buscarEmpresa(f.comercializador, comercializadores);
+  if (!empresa) {
+    throw new ErrorRegistro("Elige la empresa que te factura la energía.", "comercializador");
+  }
   const { error } = await agpe.from("fronteras").insert({
     niu: f.niu.trim().toUpperCase(),
-    codigo_frontera_sic: f.codigoSic.trim().toUpperCase() || null,
-    operador_red: f.operadorRed,
-    comercializador_codigo: comercializador.codigo,
-    comercializador_nombre: comercializador.nombre,
-    nivel_tension: Number(f.nivelTension),
+    comercializador_codigo: empresa.codigo,
+    comercializador_nombre: empresa.nombre,
     capacidad_kw: leerCapacidad(f.capacidadKw),
-    propiedad_activo: f.propiedadActivo as PropiedadActivo,
     sin_precio_pactado: true,
   });
   if (error) throw errorDeRegistro(error);

@@ -4,7 +4,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 -- Datos de prueba (como postgres). El trigger crea los perfiles.
 insert into auth.users (id, email, raw_app_meta_data) values
@@ -95,34 +95,40 @@ select throws_ok($$update agpe.consentimientos set aceptado = false$$, '42501', 
 select throws_ok($$delete from agpe.consentimientos$$, '42501', null, 'el consentimiento no se borra');
 
 select throws_ok(
-  $$insert into agpe.fronteras (niu, operador_red, comercializador_codigo, comercializador_nombre,
-      nivel_tension, capacidad_kw, propiedad_activo, sin_precio_pactado)
-    values ('A-1', 'ORX', 'CMX', 'Comercializador X', 1, 150, 'usuario', true)$$,
+  $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, nivel_tension, capacidad_kw,
+      sin_precio_pactado)
+    values ('A-1', 'CMX', 'Comercializador X', 1, 150, true)$$,
   '23514', null, 'la capacidad no puede superar 100 kW'
 );
 select throws_ok(
-  $$insert into agpe.fronteras (niu, operador_red, comercializador_codigo, comercializador_nombre,
-      nivel_tension, capacidad_kw, propiedad_activo, sin_precio_pactado)
-    values ('A-1', 'ORX', 'CMX', 'Comercializador X', 1, 5, 'usuario', false)$$,
+  $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, nivel_tension, capacidad_kw,
+      sin_precio_pactado)
+    values ('A-1', 'CMX', 'Comercializador X', 1, 5, false)$$,
   '23514', null, 'con precio libremente pactado no se registra'
 );
 select throws_ok(
-  $$insert into agpe.fronteras (niu, operador_red, comercializador_codigo, comercializador_nombre,
-      nivel_tension, capacidad_kw, propiedad_activo, sin_precio_pactado)
-    values ('B-1', 'ORX', 'CMX', 'Comercializador X', 1, 5, 'usuario', true)$$,
-  '23505', null, 'el NIU es único por operador de red'
+  $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, nivel_tension, capacidad_kw,
+      sin_precio_pactado)
+    values ('B-1', 'CMX', 'Comercializador X', 1, 5, true)$$,
+  '23505', null, 'la Cuenta/NIU es única por comercializador'
 );
 select lives_ok(
-  $$insert into agpe.fronteras (niu, operador_red, comercializador_codigo, comercializador_nombre,
-      nivel_tension, capacidad_kw, propiedad_activo, sin_precio_pactado)
-    values ('A-1', 'ORX', 'CMX', 'Comercializador X', 1, 5, 'usuario', true)$$,
-  'Ana registra su frontera'
+  $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, capacidad_kw,
+      sin_precio_pactado)
+    values ('B-1', 'CMY', 'Comercializador Y', 5, true)$$,
+  'el mismo NIU con otro comercializador sí se registra (sin OR, activos ni nivel de tensión)'
 );
 select throws_ok(
-  $$insert into agpe.fronteras (niu, operador_red, comercializador_codigo, comercializador_nombre,
-      nivel_tension, capacidad_kw, propiedad_activo, sin_precio_pactado)
-    values ('A-2', 'ORY', 'CMX', 'Comercializador X', 1, 5, 'usuario', true)$$,
+  $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, nivel_tension, capacidad_kw,
+      sin_precio_pactado)
+    values ('A-2', 'CMX', 'Comercializador X', 1, 5, true)$$,
   '23505', null, 'una sola frontera por cuenta'
+);
+select is(
+  (select operador_red is null and propiedad_activo is null and nivel_tension is null
+     from agpe.fronteras where niu = 'B-1' and comercializador_codigo = 'CMY'),
+  true,
+  'Ana ve su frontera, guardada sin OR, activos ni nivel de tensión'
 );
 select throws_ok($$update agpe.fronteras set capacidad_kw = 50$$, '42501', null, 'la frontera no se edita');
 select throws_ok($$delete from agpe.fronteras$$, '42501', null, 'la frontera no se borra');

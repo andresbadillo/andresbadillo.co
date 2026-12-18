@@ -6,7 +6,7 @@
 
 export type TipoConsentimiento = "tratamiento_datos" | "novedades";
 
-/** Dueño de los activos de conexión de la frontera. */
+/** Dueño de los activos de conexión. Opcional y ya no se pide en el registro (D-029). */
 export type PropiedadActivo = "OR" | "usuario";
 
 export interface AgpeDatabase {
@@ -50,28 +50,45 @@ export interface AgpeDatabase {
           usuario_id: string;
           niu: string;
           codigo_frontera_sic: string | null;
-          operador_red: string;
+          operador_red: string | null;
           mercado: string | null;
           comercializador_codigo: string;
           comercializador_nombre: string;
-          nivel_tension: number;
+          nivel_tension: number | null;
           capacidad_kw: number;
-          propiedad_activo: PropiedadActivo;
+          propiedad_activo: PropiedadActivo | null;
           sin_precio_pactado: boolean;
           creado_en: string;
         };
         Insert: {
           niu: string;
           codigo_frontera_sic?: string | null;
-          operador_red: string;
+          operador_red?: string | null;
           mercado?: string | null;
           comercializador_codigo: string;
           comercializador_nombre: string;
-          nivel_tension: number;
+          nivel_tension?: number | null;
           capacidad_kw: number;
-          propiedad_activo: PropiedadActivo;
+          propiedad_activo?: PropiedadActivo | null;
           sin_precio_pactado: boolean;
         };
+        Update: never;
+        Relationships: [];
+      };
+      /** Solo lectura para el dueño; la API inserta. Solo las columnas que lee el navegador. */
+      liquidaciones: {
+        Row: {
+          id: number;
+          usuario_id: string;
+          periodo: string;
+          imp: number;
+          exp: number;
+          ve: number;
+          provisional: boolean;
+          preliminar: boolean;
+          creado_en: string;
+        };
+        Insert: never;
         Update: never;
         Relationships: [];
       };

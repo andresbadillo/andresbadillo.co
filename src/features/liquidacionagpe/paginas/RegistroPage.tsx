@@ -6,13 +6,14 @@ import {
   CAPACIDAD_MAXIMA_KW,
   ErrorRegistro,
   FORMULARIO_VACIO,
-  leerAgentes,
+  leerComercializadores,
   registrarFrontera,
   validarFrontera,
-  type Agentes,
+  type Agente,
   type ErroresFrontera,
   type FormularioFrontera,
 } from "../lib/frontera";
+import { BuscadorEmpresa } from "../componentes/BuscadorEmpresa";
 import { RUTAS } from "../lib/rutas";
 import { useSesionAgpe } from "../sesion/SesionAgpe";
 import estilos from "../estilos/Agpe.module.scss";
@@ -20,13 +21,14 @@ import estilos from "../estilos/Agpe.module.scss";
 const CONTACTO = "/contact";
 
 /**
- * Registro de la frontera (5.3). Primero dos filtros (precio pactado y ≤ 100 kW): si no los
- * cumple, se le explica por qué y se ofrece el contacto. La frontera no se edita después.
+ * Registro de la Cuenta/NIU (5.3; «frontera» en el código). Primero dos filtros (precio pactado
+ * y ≤ 100 kW): si no los cumple, se le explica por qué y se ofrece el contacto. No se edita
+ * después. D-029: de la empresa solo se pide quién factura la energía.
  */
 export function RegistroPage() {
   const { estadoFrontera, revisarFrontera } = useSesionAgpe();
   const navigate = useNavigate();
-  const [agentes, setAgentes] = useState<Agentes | null>(null);
+  const [agentes, setAgentes] = useState<Agente[] | null>(null);
   const [errorAgentes, setErrorAgentes] = useState(false);
   const [f, setF] = useState<FormularioFrontera>(FORMULARIO_VACIO);
   const [errores, setErrores] = useState<ErroresFrontera>({});
@@ -36,7 +38,7 @@ export function RegistroPage() {
 
   useEffect(() => {
     let activo = true;
-    leerAgentes()
+    leerComercializadores()
       .then((a) => activo && setAgentes(a))
       .catch(() => activo && setErrorAgentes(true));
     return () => {
@@ -61,7 +63,7 @@ export function RegistroPage() {
       return;
     }
     if (!revisado) {
-      setError("Confirma que revisaste los datos: la frontera no se puede cambiar después.");
+      setError("Confirma que revisaste los datos: la Cuenta/NIU no se puede cambiar después.");
       return;
     }
     setGuardando(true);
@@ -71,7 +73,7 @@ export function RegistroPage() {
       if ((await revisarFrontera()) === "registrada") navigate(RUTAS.panel, { replace: true });
     } catch (e) {
       const registro = e instanceof ErrorRegistro ? e : null;
-      setError(registro?.message ?? "No pudimos registrar tu frontera. Inténtalo de nuevo.");
+      setError(registro?.message ?? "No pudimos registrar tu Cuenta/NIU. Inténtalo de nuevo.");
       if (registro?.campo) setErrores({ [registro.campo]: registro.message });
     } finally {
       setGuardando(false);
@@ -83,14 +85,14 @@ export function RegistroPage() {
   return (
     <section className={`container ${estilos.pagina}`}>
       <Seo
-        title="Registro de frontera — Liquidación AGPE"
-        description="Registra tu frontera AGPE."
+        title="Registro de Cuenta/NIU — Liquidación AGPE"
+        description="Registra tu Cuenta/NIU de autogeneración."
         noindex
       />
-      <p className={estilos.eyebrow}>Liquidación AGPE / frontera</p>
-      <h1 className={estilos.titulo}>Registra tu frontera</h1>
+      <p className={estilos.eyebrow}>Liquidación AGPE / Cuenta/NIU</p>
+      <h1 className={estilos.titulo}>Registra tu Cuenta/NIU</h1>
       <p className={estilos.subtitulo}>
-        Los datos están en tu factura de energía. Cada cuenta registra una sola frontera y no se
+        Los datos están en tu factura de energía. Cada usuario registra una sola Cuenta/NIU y no se
         puede cambiar después. Si necesitas liquidar otra,{" "}
         <Link className={estilos.enlace} to={CONTACTO}>
           escríbeme
@@ -137,7 +139,7 @@ export function RegistroPage() {
 
         {errorAgentes ? (
           <p className={estilos.error} role="alert">
-            No pudimos cargar la lista de operadores y comercializadores. Recarga la página.
+            No pudimos cargar la lista de empresas de energía. Recarga la página.
           </p>
         ) : null}
 
@@ -164,7 +166,7 @@ export function RegistroPage() {
 
             <Campo
               id="niu"
-              etiqueta="NIU (número de identificación del usuario)"
+              etiqueta="Cuenta/NIU (el número de cuenta de tu factura)"
               error={errores.niu}
             >
               <input
@@ -179,96 +181,21 @@ export function RegistroPage() {
               />
             </Campo>
 
-            <Campo id="sic" etiqueta="Código de frontera SIC (opcional)" error={errores.codigoSic}>
-              <input
-                id="sic"
-                className={controls.input}
-                autoComplete="off"
-                maxLength={30}
-                value={f.codigoSic}
-                onChange={(event) => cambiar("codigoSic", event.target.value)}
-                aria-invalid={Boolean(errores.codigoSic)}
-                aria-describedby="error-sic"
+            <Campo
+              id="comercializador"
+              etiqueta="¿Quién factura tu energía?"
+              ayuda="La empresa que te envía la factura. Escribe parte del nombre y elígela de la lista."
+              error={errores.comercializador}
+            >
+              <BuscadorEmpresa
+                id="comercializador"
+                opciones={agentes}
+                valor={f.comercializador}
+                alCambiar={(texto) => cambiar("comercializador", texto)}
+                invalido={Boolean(errores.comercializador)}
+                describidoPor="ayuda-comercializador error-comercializador"
               />
             </Campo>
-
-            <Campo id="operador" etiqueta="Operador de red" error={errores.operadorRed}>
-              <select
-                id="operador"
-                className={controls.input}
-                value={f.operadorRed}
-                disabled={!agentes}
-                onChange={(event) => cambiar("operadorRed", event.target.value)}
-                aria-invalid={Boolean(errores.operadorRed)}
-                aria-describedby="error-operador"
-              >
-                <option value="">{agentes ? "Elige uno" : "Cargando…"}</option>
-                {agentes?.operadores.map((a) => (
-                  <option key={a.codigo} value={a.codigo}>
-                    {a.nombre}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-
-            <Campo id="comercializador" etiqueta="Comercializador" error={errores.comercializador}>
-              <select
-                id="comercializador"
-                className={controls.input}
-                value={f.comercializador}
-                disabled={!agentes}
-                onChange={(event) => cambiar("comercializador", event.target.value)}
-                aria-invalid={Boolean(errores.comercializador)}
-                aria-describedby="error-comercializador"
-              >
-                <option value="">{agentes ? "Elige uno" : "Cargando…"}</option>
-                {agentes?.comercializadores.map((a) => (
-                  <option key={a.codigo} value={a.codigo}>
-                    {a.nombre}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-
-            <Campo id="nivel" etiqueta="Nivel de tensión" error={errores.nivelTension}>
-              <select
-                id="nivel"
-                className={controls.input}
-                value={f.nivelTension}
-                onChange={(event) => cambiar("nivelTension", event.target.value)}
-                aria-invalid={Boolean(errores.nivelTension)}
-                aria-describedby="error-nivel"
-              >
-                <option value="">Elige uno</option>
-                <option value="1">Nivel 1 (menos de 1 kV, el de casas y locales)</option>
-                <option value="2">Nivel 2 (de 1 a 30 kV)</option>
-                <option value="3">Nivel 3 (de 30 a 57,5 kV)</option>
-                <option value="4">Nivel 4 (57,5 kV o más)</option>
-              </select>
-            </Campo>
-
-            <fieldset className={estilos.grupo}>
-              <legend className={estilos.etiqueta}>¿De quién son los activos de conexión?</legend>
-              <div className={estilos.opciones}>
-                <Opcion
-                  nombre="propiedad"
-                  valor="OR"
-                  actual={f.propiedadActivo}
-                  alCambiar={(v) => cambiar("propiedadActivo", v)}
-                >
-                  Del operador de red
-                </Opcion>
-                <Opcion
-                  nombre="propiedad"
-                  valor="usuario"
-                  actual={f.propiedadActivo}
-                  alCambiar={(v) => cambiar("propiedadActivo", v)}
-                >
-                  Míos (del usuario)
-                </Opcion>
-              </div>
-              <ErrorCampo id="error-propiedad" texto={errores.propiedadActivo} />
-            </fieldset>
 
             <label className={estilos.casilla}>
               <input
@@ -277,7 +204,7 @@ export function RegistroPage() {
                 checked={revisado}
                 onChange={(event) => setRevisado(event.target.checked)}
               />
-              <span>Revisé los datos. Entiendo que la frontera no se puede cambiar después.</span>
+              <span>Revisé los datos. Entiendo que la Cuenta/NIU no se puede cambiar después.</span>
             </label>
 
             {error ? (
@@ -287,7 +214,7 @@ export function RegistroPage() {
             ) : null}
             <div className={estilos.acciones}>
               <button className={estilos.boton} type="submit" disabled={guardando || !agentes}>
-                {guardando ? "Registrando…" : "Registrar frontera"}
+                {guardando ? "Registrando…" : "Registrar Cuenta/NIU"}
               </button>
             </div>
           </>

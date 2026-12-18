@@ -50,9 +50,8 @@ export function PoliticaDatosPage() {
           nombre; no se accede a tus archivos, contactos ni correos.
         </li>
         <li>
-          <strong>Frontera de autogeneración:</strong> NIU, código de frontera, operador de red,
-          comercializador, nivel de tensión, capacidad instalada y los demás datos técnicos que
-          registres.
+          <strong>Cuenta/NIU de autogeneración:</strong> número de cuenta (NIU), empresa que te
+          factura la energía, capacidad instalada y los demás datos técnicos que registres.
         </li>
         <li>
           <strong>Liquidaciones:</strong> los totales de cada mes (energía importada y exportada,
@@ -116,8 +115,8 @@ export function PoliticaDatosPage() {
 
       <h2>8. Conservación</h2>
       <p>
-        Los datos se conservan mientras tengas la cuenta. Si pides borrarla, se eliminan tu perfil,
-        tu frontera, tus liquidaciones y tus autorizaciones, salvo lo que una norma obligue a
+        Los datos se conservan mientras tengas tu usuario. Si pides borrarlo, se eliminan tu perfil,
+        tu Cuenta/NIU, tus liquidaciones y tus autorizaciones, salvo lo que una norma obligue a
         conservar.
       </p>
 

@@ -8,6 +8,7 @@ export const RUTAS = {
   consentimiento: `${BASE}/consentimiento`,
   registro: `${BASE}/registro`,
   panel: `${BASE}/panel`,
+  nueva: `${BASE}/nueva`,
   politica: `${BASE}/politica-datos`,
 } as const;
 
