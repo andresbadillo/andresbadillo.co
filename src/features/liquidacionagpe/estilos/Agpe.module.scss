@@ -221,6 +221,42 @@
   }
 }
 
+/* Panel: saludo y botón a la izquierda, tarjeta de la Cuenta/NIU a la derecha. En móvil, la
+ * tarjeta va entre el saludo y «Nueva liquidación». */
+.cabeceraPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "intro tarjeta"
+    "accion tarjeta";
+  column-gap: clamp(var(--space-6), 5vw, 3.5rem);
+  row-gap: var(--space-4);
+  align-items: start;
+
+  @media (max-width: bp.$lg) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "intro"
+      "tarjeta"
+      "accion";
+    row-gap: var(--space-5);
+  }
+}
+
+.introPanel {
+  grid-area: intro;
+}
+
+.tarjetaPanel {
+  grid-area: tarjeta;
+}
+
+.accionPanel {
+  grid-area: accion;
+}
+
 .tarjeta {
   padding: clamp(var(--space-4), 3vw, var(--space-6));
   border-radius: var(--radius-card);
@@ -349,6 +385,17 @@
     color: var(--fg);
     white-space: nowrap;
   }
+
+  /* Las cifras van a la derecha: sin aire a la izquierda se pegan a la columna anterior. */
+  thead th:not(:first-child),
+  td {
+    padding-left: var(--space-4);
+  }
+
+  /* Los encabezados de cifras terminan donde terminan las cifras. */
+  thead th:not(:first-child) {
+    padding-right: 0;
+  }
 }
 
 /* --- Buscador de empresa (registro) -------------------------------------------------------
@@ -420,4 +467,135 @@
 .sugerencias .sinResultados {
   color: var(--muted);
   cursor: default;
+}
+
+/* --- Nueva liquidación (5.5) ------------------------------------------------------------- */
+
+.pasos {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 44rem;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.paso {
+  position: relative;
+  padding-left: 2.75rem;
+  counter-increment: paso;
+
+  &::before {
+    content: counter(paso);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+}
+
+.tituloPaso {
+  margin: 0 0 var(--space-2);
+  font-size: 1.15rem;
+  line-height: 1.9rem;
+}
+
+.selectorMes {
+  width: auto;
+  min-width: 13rem;
+}
+
+/* Botón con borde: mismo tamaño que .boton, sin relleno. */
+.botonSecundario {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  padding: 0.56rem 1.3rem;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botonSecundario:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* El input de archivo está oculto: el foco se ve en su etiqueta. */
+.archivo:focus-within .botonSecundario {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.resumenArchivo .datos {
+  margin-top: var(--space-3);
+}
+
+.problemas {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+
+  ul {
+    margin: var(--space-1) 0 0;
+    color: var(--muted);
+  }
+}
+
+/* --- Saludo del panel -------------------------------------------------------------------- */
+
+.saludo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Foto del proveedor o iniciales, en círculo con el acento. */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(3.25rem, 7vw, 4.5rem);
+  height: clamp(3.25rem, 7vw, 4.5rem);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.formNombre {
+  display: grid;
+  gap: 0.38rem;
+  max-width: 31rem;
+  margin-top: var(--space-4);
+}
+
+.filaNombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+
+  input {
+    flex: 1 1 14rem;
+  }
 }

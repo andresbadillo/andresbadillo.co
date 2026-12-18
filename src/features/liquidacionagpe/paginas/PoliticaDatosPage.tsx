@@ -46,8 +46,10 @@ export function PoliticaDatosPage() {
       <ul>
         <li>
           <strong>Cuenta:</strong> correo electrónico y el método de ingreso (código por correo,
-          Google o Microsoft). Si ingresas con Google o Microsoft, solo se recibe tu correo y tu
-          nombre; no se accede a tus archivos, contactos ni correos.
+          Google o Microsoft). Si ingresas con Google o Microsoft, solo se recibe tu correo, tu
+          nombre y, con Google, la dirección de tu foto de perfil, que solo se muestra en tu panel;
+          no se accede a tus archivos, contactos ni correos. Si ingresas con código por correo,
+          puedes escribir tu nombre para el saludo del panel.
         </li>
         <li>
           <strong>Cuenta/NIU de autogeneración:</strong> número de cuenta (NIU), empresa que te

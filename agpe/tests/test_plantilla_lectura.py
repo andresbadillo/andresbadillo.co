@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from openpyxl import Workbook, load_workbook
 
-from agpe_core import Periodo, generar_plantilla, leer_matriz
+from agpe_core import Periodo, generar_plantilla, leer_matriz, mes_del_archivo
 from agpe_core import plantilla as P
 from agpe_core.lectura import MAX_BYTES_ARCHIVO, texto_a_numero
 
@@ -407,3 +407,31 @@ class TestErroresDeArchivo:
         salida = BytesIO()
         libro.save(salida)
         assert codigos(leer_matriz(salida.getvalue(), NOV)) == ["hoja_no_encontrada"]
+
+
+# --- Mes del archivo (D-027) ---------------------------------------------------------------
+
+
+class TestMesDelArchivo:
+    def test_plantilla_usa_las_celdas_del_selector(self, plantilla_nov):
+        mes = mes_del_archivo(llenar(plantilla_nov, anio=2028, mes="Febrero"))
+        assert (mes.periodo, mes.formato, mes.error) == (FEB, "plantilla", None)
+
+    def test_plantilla_sin_mes(self, plantilla_nov):
+        mes = mes_del_archivo(poner(llenar(plantilla_nov), **{P.CELDA_MES: None}))
+        assert mes.periodo is None and mes.error.codigo == "mes_plantilla"
+
+    def test_libre_usa_el_mes_con_mas_fechas(self):
+        filas = [fila(f"2026-11-{d:02d}", "kWhR") for d in range(1, 4)]
+        filas.append(fila("2026-12-01", "kWhD"))
+        mes = mes_del_archivo(libro_simple(filas))
+        assert (mes.periodo, mes.formato) == (NOV, "libre")
+
+    def test_libre_sin_fechas_o_sin_encabezados(self):
+        assert mes_del_archivo(libro_simple([fila("ayer", "kWhR")])).error.codigo == "sin_fechas"
+        sin_encabezados = libro_simple([fila("2026-11-01", "kWhR")], encabezados=["X", "Y"])
+        assert mes_del_archivo(sin_encabezados).error.codigo == "encabezados"
+
+    def test_archivo_que_no_es_excel(self):
+        mes = mes_del_archivo(b"no es un excel")
+        assert mes.periodo is None and mes.error is not None

@@ -23,6 +23,7 @@ import math
 import re
 import unicodedata
 import zipfile
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
 from io import BytesIO
@@ -630,6 +631,78 @@ def _leer_libre(hoja: _Hoja, periodo: Periodo) -> ResultadoLectura:
         horas.to_numpy(dtype=np.float64),
         formato,
     )
+
+
+# --- Mes del archivo ---------------------------------------------------------------------
+
+
+class MesDelArchivo(BaseModel):
+    """Mes que trae el archivo (D-027): con él se lee la matriz y se pide el CU de ese mes."""
+
+    model_config = ConfigDict(frozen=True)
+
+    periodo: Periodo | None = None
+    error: ErrorValidacion | None = None
+    formato: str | None = None
+
+
+def _mes_de_plantilla(hoja: _Hoja) -> MesDelArchivo:
+    anio = _anio_de_celda(hoja.celda(P.CELDA_ANIO))
+    mes = _mes_de_celda(hoja.celda(P.CELDA_MES))
+    if anio is None or mes is None:
+        return MesDelArchivo(
+            error=ErrorValidacion(
+                codigo="mes_plantilla",
+                mensaje=f"Elige el año (celda {P.CELDA_ANIO}) y el mes (celda {P.CELDA_MES}) "
+                "en la plantilla.",
+            ),
+            formato="plantilla",
+        )
+    return MesDelArchivo(periodo=Periodo(anio=anio, mes=mes), formato="plantilla")
+
+
+def _mes_de_libre(hoja: _Hoja) -> MesDelArchivo:
+    """El mes con más fechas en la columna FECHA; si hay de otros meses, la lectura lo dice."""
+    no_vacias = [fila for fila in hoja.filas if any(not _vacio(v) for v in fila)]
+    pos = next(
+        (
+            k
+            for k, fila in enumerate(no_vacias)
+            if fila and _normalizar_encabezado(fila[0]) == "FECHA"
+        ),
+        0,
+    )
+    try:
+        _revisar_encabezados(no_vacias[pos] if no_vacias else ())
+    except _ArchivoInvalido as fallo:
+        return MesDelArchivo(error=fallo.error, formato="libre")
+    meses = Counter(
+        (fecha.year, fecha.month)
+        for fila in no_vacias[pos + 1 :]
+        if fila and (fecha := _a_fecha(fila[0])) is not None and 2000 <= fecha.year <= 2100
+    )
+    if not meses:
+        return MesDelArchivo(
+            error=ErrorValidacion(
+                codigo="sin_fechas",
+                mensaje="No encontramos fechas en la columna FECHA. Usa el formato AAAA-MM-DD.",
+            ),
+            formato="libre",
+        )
+    (anio, mes), _ = max(meses.items(), key=lambda par: (par[1], par[0]))
+    return MesDelArchivo(periodo=Periodo(anio=anio, mes=mes), formato="libre")
+
+
+def mes_del_archivo(contenido: bytes) -> MesDelArchivo:
+    """Qué mes trae el archivo: el de las celdas de la plantilla o el de sus fechas."""
+    try:
+        _revisar_contenedor(contenido)
+        hoja = _leer_hoja(contenido)
+    except _ArchivoInvalido as fallo:
+        return MesDelArchivo(error=fallo.error)
+    if hoja.celda(P.CELDA_MARCA) == P.MARCA_PLANTILLA:
+        return _mes_de_plantilla(hoja)
+    return _mes_de_libre(hoja)
 
 
 # --- Entrada principal --------------------------------------------------------------------

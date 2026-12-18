@@ -645,3 +645,48 @@ def test_liquidaciones_desde_filtra_por_usuario_y_fecha():
     assert f"usuario_id=eq.{usuario_id}" in url
     assert "creado_en=gte.2026-12-17T16%3A00%3A00%2B00%3A00" in url
     assert "order=creado_en.asc" in url
+
+
+# --- Revisar el archivo (D-027) -------------------------------------------------------------
+
+
+def revisar(c: TestClient, archivo: bytes, usuario_id=None):
+    return c.post(
+        "/api/agpe/revisar",
+        files={"archivo": ("energia.xlsx", archivo, "application/octet-stream")},
+        headers=con_sesion(usuario_id),
+    )
+
+
+def test_revisar_devuelve_el_mes_y_la_energia_sin_xm_ni_guardar():
+    datos, precios = DatosFalsos(frontera=FRONTERA), PreciosFalsos()
+    respuesta = revisar(cliente(datos, precios=precios), plantilla_llena(imp=1.0, exp=2.0))
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert cuerpo["periodo"] == "2026-11"
+    assert cuerpo["formato"] == "plantilla"
+    assert cuerpo["importacion_kwh"] == 30 * 24 * 1.0
+    assert cuerpo["exportacion_kwh"] == 30 * 24 * 2.0
+    assert cuerpo["avisos"] == []
+    assert precios.pedidos == [] and datos.guardadas == []
+
+
+def test_revisar_avisa_los_dias_faltantes():
+    cuerpo = revisar(cliente(), plantilla_llena(omitir=(3,))).json()
+    assert [a["codigo"] for a in cuerpo["avisos"]]
+
+
+def test_revisar_archivo_invalido_o_de_mes_futuro():
+    respuesta = revisar(cliente(), b"no es un excel")
+    assert respuesta.status_code == 422
+    assert respuesta.json()["error"]["codigo"] == "archivo_invalido"
+    futuro = revisar(cliente(), plantilla_llena(Periodo(anio=2027, mes=1)))
+    assert futuro.status_code == 422
+    assert futuro.json()["error"]["codigo"] == "mes_futuro"
+
+
+def test_revisar_sin_sesion_responde_401():
+    respuesta = cliente().post(
+        "/api/agpe/revisar", files={"archivo": ("e.xlsx", b"x", "application/octet-stream")}
+    )
+    assert respuesta.status_code == 401

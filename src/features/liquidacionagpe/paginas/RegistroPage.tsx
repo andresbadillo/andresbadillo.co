@@ -14,6 +14,7 @@ import {
   type FormularioFrontera,
 } from "../lib/frontera";
 import { BuscadorEmpresa } from "../componentes/BuscadorEmpresa";
+import { Campo, ErrorCampo } from "../componentes/Campo";
 import { RUTAS } from "../lib/rutas";
 import { useSesionAgpe } from "../sesion/SesionAgpe";
 import estilos from "../estilos/Agpe.module.scss";
@@ -222,53 +223,6 @@ export function RegistroPage() {
       </form>
     </section>
   );
-}
-
-function Campo({
-  id,
-  etiqueta,
-  error,
-  ayuda,
-  ayudaEnlace,
-  children,
-}: {
-  id: string;
-  etiqueta: string;
-  error?: string;
-  ayuda?: string;
-  ayudaEnlace?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className={estilos.campo}>
-      <label className={estilos.etiqueta} htmlFor={id}>
-        {etiqueta}
-      </label>
-      {children}
-      {ayuda ? (
-        <p className={estilos.nota} id={`ayuda-${id}`}>
-          {ayuda}
-          {ayudaEnlace ? (
-            <>
-              <Link className={estilos.enlace} to={CONTACTO}>
-                escríbeme
-              </Link>
-              .
-            </>
-          ) : null}
-        </p>
-      ) : null}
-      <ErrorCampo id={`error-${id}`} texto={error} />
-    </div>
-  );
-}
-
-function ErrorCampo({ id, texto }: { id: string; texto?: string }) {
-  return texto ? (
-    <p className={controls.fieldError} id={id}>
-      {texto}
-    </p>
-  ) : null;
 }
 
 function Opcion<V extends string>({

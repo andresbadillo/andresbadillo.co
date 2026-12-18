@@ -42,6 +42,7 @@ from agpe_api.liquidacion import (
     leer_archivo,
     leer_periodo,
     leer_tarifa,
+    revisar,
     revisar_limite,
 )
 from agpe_core import MOTOR_VERSION, desglose, generar_plantilla
@@ -211,6 +212,25 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
                 "Content-Disposition": f'attachment; filename="plantilla-agpe-{mes.texto}.xlsx"'
             },
         )
+
+    @app.post(f"{PREFIJO}/revisar")
+    def revisar_archivo(
+        _usuario: Annotated[Usuario, Depends(usuario_actual)],
+        ctx: Annotated[Contexto, Depends(contexto)],
+        archivo: Annotated[UploadFile, File()],
+    ) -> dict:
+        """Mes y energía del archivo, para pedir el CU y el Cvm de ese mes (D-027).
+
+        No consulta XM ni guarda nada: el archivo se lee en memoria y se descarta.
+        """
+        revision = revisar(leer_archivo(archivo.file), ctx.reloj())
+        return {
+            "periodo": revision.periodo.texto,
+            "formato": revision.formato,
+            "importacion_kwh": revision.importacion_kwh,
+            "exportacion_kwh": revision.exportacion_kwh,
+            "avisos": [aviso.model_dump(mode="json") for aviso in revision.avisos],
+        }
 
     @app.post(f"{PREFIJO}/liquidar")
     def liquidar_mes(

@@ -26,6 +26,7 @@ from agpe_core import (
     Tarifa,
     leer_matriz,
     liquidar,
+    mes_del_archivo,
 )
 from agpe_core.lectura import MAX_BYTES_ARCHIVO
 from agpe_xm import politica
@@ -141,6 +142,45 @@ def leer_tarifa(
         ) from error
 
 
+@dataclass(frozen=True)
+class Revision:
+    """Lo que se sabe del archivo antes de pedir el CU: el mes y la energía total."""
+
+    periodo: Periodo
+    formato: str
+    importacion_kwh: float
+    exportacion_kwh: float
+    avisos: list[Aviso]
+
+
+def _error_de_lectura(errores) -> ErrorApi:
+    return ErrorApi(
+        422,
+        "archivo_invalido",
+        "El archivo tiene problemas. Corrígelos y vuelve a cargarlo.",
+        [e.model_dump() for e in errores],
+    )
+
+
+def revisar(contenido: bytes, ahora: datetime) -> Revision:
+    """Detecta el mes del archivo y valida la matriz sin consultar XM ni guardar nada."""
+    deteccion = mes_del_archivo(contenido)
+    if deteccion.periodo is None:
+        raise _error_de_lectura([deteccion.error] if deteccion.error else [])
+    periodo = leer_periodo(deteccion.periodo.texto, ahora)
+    lectura = leer_matriz(contenido, periodo)
+    if not lectura.ok:
+        raise _error_de_lectura(lectura.errores)
+    matriz = lectura.matriz
+    return Revision(
+        periodo=periodo,
+        formato=lectura.formato or deteccion.formato or "",
+        importacion_kwh=round(float(matriz.imp.sum()), 3),
+        exportacion_kwh=round(float(matriz.exp.sum()), 3),
+        avisos=list(lectura.avisos),
+    )
+
+
 def calcular(
     contenido: bytes,
     periodo: Periodo,
@@ -152,12 +192,7 @@ def calcular(
 ) -> Liquidacion:
     lectura = leer_matriz(contenido, periodo)
     if not lectura.ok:
-        raise ErrorApi(
-            422,
-            "archivo_invalido",
-            "El archivo tiene problemas. Corrígelos y vuelve a cargarlo.",
-            [e.model_dump() for e in lectura.errores],
-        )
+        raise _error_de_lectura(lectura.errores)
 
     try:
         precios = obtener_precios(periodo, ahora)

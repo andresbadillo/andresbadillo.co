@@ -80,6 +80,16 @@ export interface RespuestaLiquidacion {
   precios: { origen: "copia" | "xm" | "copia_sin_xm"; cargados_en: string };
 }
 
+/** Lo que la API sabe del archivo antes de pedir el CU (D-027). */
+export interface RespuestaRevision {
+  /** Mes del archivo, `AAAA-MM`. */
+  periodo: string;
+  formato: "plantilla" | "libre" | string;
+  importacion_kwh: number;
+  exportacion_kwh: number;
+  avisos: Aviso[];
+}
+
 export interface DatosLiquidacion {
   periodo: string;
   archivo: File;
@@ -191,6 +201,15 @@ export async function descargarPlantilla(
     archivo: await respuesta.blob(),
     nombre: nombreArchivo(respuesta, `plantilla-agpe-${periodo}.xlsx`),
   };
+}
+
+/** Detecta el mes del archivo y lo valida, sin consultar XM ni guardar nada. */
+export async function revisarArchivo(archivo: File): Promise<RespuestaRevision> {
+  const formulario = new FormData();
+  formulario.append("archivo", archivo, archivo.name);
+  return (
+    await pedir("/revisar", { method: "POST", body: formulario })
+  ).json() as Promise<RespuestaRevision>;
 }
 
 export async function liquidarMes(datos: DatosLiquidacion): Promise<RespuestaLiquidacion> {

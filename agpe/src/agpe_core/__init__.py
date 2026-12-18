@@ -5,7 +5,13 @@ Paquete puro: sin interfaz ni red. Energía en kWh y precios en COP/kWh.
 
 from agpe_core.calculo import ModoNoDisponible, desglose, liquidar
 from agpe_core.config import Asignacion, Configuracion, Modo, ReglaTope
-from agpe_core.lectura import ErrorValidacion, ResultadoLectura, leer_matriz
+from agpe_core.lectura import (
+    ErrorValidacion,
+    MesDelArchivo,
+    ResultadoLectura,
+    leer_matriz,
+    mes_del_archivo,
+)
 from agpe_core.plantilla import generar_plantilla
 from agpe_core.tipos import (
     Aviso,
@@ -27,6 +33,7 @@ __all__ = [
     "Configuracion",
     "ErrorValidacion",
     "MatrizEnergia",
+    "MesDelArchivo",
     "Modo",
     "ModoNoDisponible",
     "Parametros",
@@ -42,4 +49,5 @@ __all__ = [
     "generar_plantilla",
     "leer_matriz",
     "liquidar",
+    "mes_del_archivo",
 ]

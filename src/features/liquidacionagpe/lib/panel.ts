@@ -8,6 +8,8 @@ export interface LiquidacionResumen {
   ve: number;
   imp: number;
   exp: number;
+  exc1: number;
+  exc2: number;
   provisional: boolean;
   preliminar: boolean;
   creado_en: string;
@@ -19,7 +21,7 @@ export const LIMITE_HISTORIAL = 36;
 export async function leerHistorial(): Promise<LiquidacionResumen[]> {
   const { data, error } = await agpe
     .from("liquidaciones")
-    .select("id, periodo, ve, imp, exp, provisional, preliminar, creado_en")
+    .select("id, periodo, ve, imp, exp, exc1, exc2, provisional, preliminar, creado_en")
     .order("creado_en", { ascending: false })
     .order("id", { ascending: false })
     .limit(LIMITE_HISTORIAL);

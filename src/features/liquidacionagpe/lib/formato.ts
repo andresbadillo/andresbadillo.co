@@ -56,6 +56,12 @@ export function formatoFecha(iso: string): string {
   return `${parte("day")} ${parte("month")} ${parte("year")}`;
 }
 
+/** «2026-11» → «11-2026», para tablas. */
+export function mesCorto(periodo: string): string {
+  const [anio, mes] = periodo.split("-");
+  return anio && mes ? `${mes}-${anio}` : periodo;
+}
+
 /** «2026-11» → «noviembre de 2026». */
 export function nombreMes(periodo: string): string {
   const [anio, mes] = periodo.split("-").map(Number);

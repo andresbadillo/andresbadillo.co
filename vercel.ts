@@ -18,6 +18,9 @@ if (parsedSupabaseUrl.protocol !== "https:") {
 
 // CAPTCHA de Supabase Auth (Cloudflare Turnstile): su script y su iframe.
 const turnstileOrigin = "https://challenges.cloudflare.com";
+// Foto de perfil de Google en el panel de Liquidación AGPE (D-032). Solo imágenes, solo este
+// dominio; se pide sin referrer y, si no carga, se muestran las iniciales.
+const googleFotosOrigin = "https://lh3.googleusercontent.com";
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -27,7 +30,7 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   `frame-src https://www.linkedin.com ${turnstileOrigin}`,
-  "img-src 'self' data:",
+  `img-src 'self' data: ${googleFotosOrigin}`,
   "manifest-src 'self'",
   "object-src 'none'",
   `script-src 'self' ${turnstileOrigin}`,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { TablaHistorial } from "../componentes/TablaHistorial";
 import { TarjetaFrontera } from "../componentes/TarjetaFrontera";
 import type { Frontera } from "./api";
-import { formatoFecha, formatoKw, resumenVe } from "./formato";
+import { formatoFecha, formatoKw, mesCorto, resumenVe } from "./formato";
 
 const FRONTERA: Frontera = {
   id: 1,
@@ -27,6 +27,10 @@ describe("formatos del panel", () => {
     });
     expect(resumenVe(-1500.2)).toEqual({ etiqueta: "A pagar", texto: "$ 1.500", aFavor: false });
     expect(resumenVe(-0.4).etiqueta).toBe("Saldo a favor");
+  });
+
+  it("mesCorto: MM-AAAA", () => {
+    expect(mesCorto("2026-06")).toBe("06-2026");
   });
 
   it("formatoKw y formatoFecha en hora de Colombia", () => {
@@ -59,6 +63,8 @@ describe("TablaHistorial", () => {
             ve: 20356.86,
             imp: 378,
             exp: 450,
+            exc1: 378,
+            exc2: 72,
             provisional: false,
             preliminar: false,
             creado_en: "2026-12-18T15:00:00Z",
@@ -69,6 +75,8 @@ describe("TablaHistorial", () => {
             ve: -800,
             imp: 400,
             exp: 100,
+            exc1: 100,
+            exc2: 0,
             provisional: true,
             preliminar: false,
             creado_en: "2026-12-10T15:00:00Z",
@@ -77,8 +85,10 @@ describe("TablaHistorial", () => {
       />,
     );
     expect(html.match(/<tr>/g)).toHaveLength(3); // encabezado + 2 filas
-    expect(html).toContain("noviembre de 2026");
-    expect(html).toContain("450 kWh");
+    expect(html).toContain(">11-2026<");
+    expect(html).toContain('title="noviembre de 2026"');
+    for (const kwh of ["378 kWh", "450 kWh", "72 kWh", "0 kWh"]) expect(html).toContain(kwh);
+    expect(html).toMatch(/Importación.*Exportación.*Exc1.*Exc2.*VE.*Calculada/);
     expect(html).toContain("Saldo a favor");
     expect(html).toContain("A pagar");
     expect(html).toContain("Provisional");

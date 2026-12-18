@@ -83,6 +83,8 @@ export interface AgpeDatabase {
           periodo: string;
           imp: number;
           exp: number;
+          exc1: number;
+          exc2: number;
           ve: number;
           provisional: boolean;
           preliminar: boolean;
