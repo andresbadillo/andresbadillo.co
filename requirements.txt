@@ -18,6 +18,10 @@ et-xmlfile==2.0.0
     # via openpyxl
 fastapi==0.168.2
     # via agpe
+fonttools==4.69.1
+    # via fpdf2
+fpdf2==2.9.0
+    # via agpe
 idna==3.22
     # via anyio
 numpy==2.5.5
@@ -30,6 +34,8 @@ opentelemetry-api==1.46.2
     # via fastapi
 pandas==3.1.2
     # via agpe
+pillow==13.0.0
+    # via fpdf2
 pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
     # via cffi
 pydantic==2.14.4

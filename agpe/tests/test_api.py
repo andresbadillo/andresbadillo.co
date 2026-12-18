@@ -206,6 +206,13 @@ class DatosFalsos:
         self.consultas: list[UUID] = []
         self.guardadas: list[dict] = []
         self.ventanas: list[datetime] = []
+        self.liquidaciones: dict[tuple[str, int], dict] = {}
+        self.falla_leer = False
+
+    def liquidacion_de(self, usuario_id, liquidacion_id):
+        if self.falla_leer:
+            raise ErrorAlmacen("caída")
+        return self.liquidaciones.get((str(usuario_id), liquidacion_id))
 
     def liquidaciones_desde(self, usuario_id, desde):
         self.ventanas.append(desde)
@@ -690,3 +697,54 @@ def test_revisar_sin_sesion_responde_401():
         "/api/agpe/revisar", files={"archivo": ("e.xlsx", b"x", "application/octet-stream")}
     )
     assert respuesta.status_code == 401
+
+
+# --- PDF de una liquidación (6.1) -------------------------------------------------------------
+
+
+USUARIO = UUID("00000000-0000-4000-8000-000000000042")
+
+
+def fila_guardada(datos: DatosFalsos, usuario_id=USUARIO) -> dict:
+    """Liquida con la API falsa y devuelve la fila como la leería la base."""
+    assert (
+        liquidar(cliente(datos, precios=PreciosFalsos()), usuario_id=usuario_id).status_code == 200
+    )
+    fila = {**datos.guardadas[-1], "id": 42, "creado_en": "2026-12-18T15:00:00+00:00"}
+    datos.liquidaciones[(str(usuario_id), 42)] = fila
+    return fila
+
+
+def test_pdf_de_una_liquidacion_propia():
+    datos = DatosFalsos(frontera=FRONTERA)
+    fila_guardada(datos)
+    respuesta = cliente(datos).get("/api/agpe/liquidaciones/42/pdf", headers=con_sesion(USUARIO))
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"] == "application/pdf"
+    assert 'filename="liquidacion-agpe-2026-11.pdf"' in respuesta.headers["content-disposition"]
+    assert respuesta.content.startswith(b"%PDF-")
+    assert respuesta.headers["cache-control"] == "no-store"
+
+
+def test_pdf_de_otro_usuario_o_inexistente_responde_404():
+    datos = DatosFalsos(frontera=FRONTERA)
+    fila_guardada(datos)
+    otro = cliente(datos).get("/api/agpe/liquidaciones/42/pdf", headers=con_sesion(uuid4()))
+    assert otro.status_code == 404
+    assert otro.json()["error"]["codigo"] == "no_existe"
+    assert (
+        cliente(datos).get("/api/agpe/liquidaciones/7/pdf", headers=con_sesion(USUARIO)).status_code
+        == 404
+    )
+    assert (
+        cliente(datos).get("/api/agpe/liquidaciones/0/pdf", headers=con_sesion(USUARIO)).status_code
+        == 422
+    )
+    assert cliente(datos).get("/api/agpe/liquidaciones/42/pdf").status_code == 401
+
+
+def test_pdf_con_base_caida_responde_503():
+    datos = DatosFalsos(frontera=FRONTERA)
+    datos.falla_leer = True
+    respuesta = cliente(datos).get("/api/agpe/liquidaciones/42/pdf", headers=con_sesion(USUARIO))
+    assert respuesta.status_code == 503

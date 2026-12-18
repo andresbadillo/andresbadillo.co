@@ -37,12 +37,20 @@ COLUMNAS_FRONTERA = (
 )
 
 
+COLUMNAS_LIQUIDACION = (
+    "id,periodo,modo,imp,exp,exc1,exc2,cu,cvm,contrib_pct,ap_pct,energia_neta_cu,cobro_cvm,"
+    "valor_exc2,ve,base_contrib_ap,contribucion,ap,total,provisional,preliminar,avisos,"
+    "motor_version,creado_en,precios_cargados_en"
+)
+
+
 class Datos(Almacen, Protocol):
     """Lo que la API necesita de la base, además de los precios."""
 
     def frontera_de(self, usuario_id: UUID) -> Frontera | None: ...
     def guardar_liquidacion(self, fila: dict) -> int: ...
     def liquidaciones_desde(self, usuario_id: UUID, desde: datetime) -> list[datetime]: ...
+    def liquidacion_de(self, usuario_id: UUID, liquidacion_id: int) -> dict | None: ...
 
 
 class BaseAgpe(SupabaseREST):
@@ -65,6 +73,20 @@ class BaseAgpe(SupabaseREST):
         if not creadas:
             raise ErrorAlmacen("Supabase no devolvió el id de la liquidación.")
         return int(creadas[0]["id"])
+
+    def liquidacion_de(self, usuario_id: UUID, liquidacion_id: int) -> dict | None:
+        """La liquidación ``liquidacion_id`` si es del usuario; si no, ``None``."""
+        filas = self._pedir(
+            "GET",
+            "liquidaciones",
+            [
+                ("select", COLUMNAS_LIQUIDACION),
+                ("id", f"eq.{int(liquidacion_id)}"),
+                ("usuario_id", f"eq.{usuario_id}"),
+                ("limit", "1"),
+            ],
+        )
+        return filas[0] if filas else None
 
     def liquidaciones_desde(self, usuario_id: UUID, desde: datetime) -> list[datetime]:
         """Cuándo se crearon las liquidaciones del usuario desde ``desde``, en orden (máx. 100)."""

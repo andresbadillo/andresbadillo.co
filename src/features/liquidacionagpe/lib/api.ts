@@ -203,6 +203,15 @@ export async function descargarPlantilla(
   };
 }
 
+/** PDF de una liquidación del usuario (6.1), con el nombre de archivo que propone la API. */
+export async function descargarPdf(id: number): Promise<{ archivo: Blob; nombre: string }> {
+  const respuesta = await pedir(`/liquidaciones/${encodeURIComponent(String(id))}/pdf`);
+  return {
+    archivo: await respuesta.blob(),
+    nombre: nombreArchivo(respuesta, `liquidacion-agpe-${id}.pdf`),
+  };
+}
+
 /** Detecta el mes del archivo y lo valida, sin consultar XM ni guardar nada. */
 export async function revisarArchivo(archivo: File): Promise<RespuestaRevision> {
   const formulario = new FormData();

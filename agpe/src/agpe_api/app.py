@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from functools import cache
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, Path, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
@@ -45,6 +45,7 @@ from agpe_api.liquidacion import (
     revisar,
     revisar_limite,
 )
+from agpe_api.pdf import generar_pdf, nombre_archivo
 from agpe_core import MOTOR_VERSION, desglose, generar_plantilla
 from agpe_xm.almacen import ErrorAlmacen
 from agpe_xm.cliente import ClienteXM
@@ -211,6 +212,28 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
             headers={
                 "Content-Disposition": f'attachment; filename="plantilla-agpe-{mes.texto}.xlsx"'
             },
+        )
+
+    @app.get(f"{PREFIJO}/liquidaciones/{{liquidacion_id}}/pdf")
+    def pdf_liquidacion(
+        usuario: Annotated[Usuario, Depends(usuario_actual)],
+        ctx: Annotated[Contexto, Depends(contexto)],
+        liquidacion_id: Annotated[int, Path(ge=1, le=10**15)],
+    ) -> Response:
+        """PDF de una liquidación del usuario (6.1). Si no es suya, 404 como si no existiera."""
+        try:
+            fila = ctx.datos.liquidacion_de(usuario.id, liquidacion_id)
+        except ErrorAlmacen as error:
+            raise _base_caida(
+                error, "No pudimos leer la liquidación. Inténtalo de nuevo."
+            ) from error
+        if fila is None:
+            raise ErrorApi(404, "no_existe", "No encontramos esa liquidación en tu cuenta.")
+        contenido = generar_pdf(fila, frontera_de(ctx, usuario), ctx.reloj())
+        return Response(
+            content=contenido,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{nombre_archivo(fila)}"'},
         )
 
     @app.post(f"{PREFIJO}/revisar")

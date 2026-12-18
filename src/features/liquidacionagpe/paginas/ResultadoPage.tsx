@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Avisos } from "../componentes/Avisos";
 import { TablaDesglose } from "../componentes/TablaDesglose";
+import { descargarPdf, guardarArchivo } from "../lib/api";
 import { capitalizar, formatoFecha, nombreMes } from "../lib/formato";
+import { problemaDe } from "../lib/nueva";
 import {
   desgloseDe,
   estadoDe,
@@ -37,6 +39,22 @@ export function ResultadoPage() {
   const id = idDeRuta(useParams().id);
   const [estado, setEstado] = useState<Estado>(id ? "cargando" : "no_existe");
   const [masReciente, setMasReciente] = useState<{ id: number; creado_en: string } | null>(null);
+  const [descargando, setDescargando] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
+
+  const bajarPdf = async () => {
+    if (!id) return;
+    setDescargando(true);
+    setErrorPdf(null);
+    try {
+      const { archivo, nombre } = await descargarPdf(id);
+      guardarArchivo(archivo, nombre);
+    } catch (error) {
+      setErrorPdf(problemaDe(error).mensaje);
+    } finally {
+      setDescargando(false);
+    }
+  };
 
   const cargar = useCallback(() => {
     if (!id) return;
@@ -155,11 +173,24 @@ export function ResultadoPage() {
       </div>
 
       <div className={`${estilos.acciones} ${estilos.bloque}`}>
-        <Link className={estilos.boton} to={RUTAS.nueva}>
+        <button
+          className={estilos.boton}
+          type="button"
+          disabled={descargando}
+          onClick={() => void bajarPdf()}
+        >
+          {descargando ? "Preparando el PDF…" : "Descargar PDF"}
+        </button>
+        <Link className={estilos.botonSecundario} to={RUTAS.nueva}>
           Nueva liquidación
         </Link>
         {volver}
       </div>
+      {errorPdf ? (
+        <p className={`${estilos.error} ${estilos.bloque}`} role="alert">
+          {errorPdf}
+        </p>
+      ) : null}
     </section>
   );
 }
