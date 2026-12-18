@@ -39,4 +39,8 @@ Thumbs.db
 
 # Tests / cobertura
 coverage
+# Playwright (pruebas e2e de la herramienta AGPE)
+/test-results/
+/playwright-report/
+/.e2e-dist/
 .vercel

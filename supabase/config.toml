@@ -172,7 +172,9 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = false
+# Registro público abierto, como en producción desde la 2.5 de la herramienta AGPE (allá con
+# CAPTCHA; en local no hay CAPTCHA).
+enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -242,6 +244,16 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# Herramienta AGPE (pruebas e2e, 7.3): el correo de ingreso trae el código de 6 dígitos, que
+# las pruebas leen del buzón local. Las plantillas de producción se editan en el panel de Supabase.
+[auth.email.template.magic_link]
+subject = "Tu código para ingresar"
+content_path = "./supabase/templates/agpe-codigo.html"
+
+[auth.email.template.confirmation]
+subject = "Tu código para ingresar"
+content_path = "./supabase/templates/agpe-codigo.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
