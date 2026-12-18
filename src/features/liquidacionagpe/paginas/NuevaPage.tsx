@@ -1,19 +1,17 @@
 import { Seo } from "@/components/Seo/Seo";
 import controls from "@/styles/formControls.module.scss";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   descargarPlantilla,
   guardarArchivo,
   liquidarMes,
   revisarArchivo,
-  type Aviso,
-  type RespuestaLiquidacion,
   type RespuestaRevision,
 } from "../lib/api";
 import { Campo } from "../componentes/Campo";
-import { TablaDesglose } from "../componentes/TablaDesglose";
-import { formatoKwh, nombreMes } from "../lib/formato";
+import { Avisos } from "../componentes/Avisos";
+import { capitalizar, formatoKwh, nombreMes } from "../lib/formato";
 import {
   mesesDisponibles,
   mesPorDefecto,
@@ -23,7 +21,7 @@ import {
   type FormularioTarifa,
   type ProblemaMostrado,
 } from "../lib/nueva";
-import { RUTAS } from "../lib/rutas";
+import { RUTAS, rutaResultado } from "../lib/rutas";
 import estilos from "../estilos/Agpe.module.scss";
 
 const TARIFA_VACIA: FormularioTarifa = { cu: "", cvm: "" };
@@ -31,10 +29,12 @@ const TARIFA_VACIA: FormularioTarifa = { cu: "", cvm: "" };
 /**
  * Nueva liquidación (5.5): 1) descargar la plantilla del mes, 2) subir el archivo (la API dice
  * de qué mes es y cuánta energía trae, D-027) y 3) escribir el CU y el Cvm,i,j de la factura de
- * ese mes. Sin contribución ni alumbrado público (D-026). El archivo no sale del navegador hasta
+ * ese mes. Sin contribución ni alumbrado público (D-026). Al liquidar, lleva a la página del
+ * resultado (5.6). El archivo no sale del navegador hasta
  * que se revisa y se liquida; la API lo descarta al terminar.
  */
 export function NuevaPage() {
+  const navigate = useNavigate();
   const meses = useMemo(() => mesesDisponibles(), []);
   const [mes, setMes] = useState(() => mesPorDefecto());
   const [descargando, setDescargando] = useState(false);
@@ -50,7 +50,6 @@ export function NuevaPage() {
   const [errores, setErrores] = useState<ErroresTarifa>({});
   const [liquidando, setLiquidando] = useState(false);
   const [problemaLiquidar, setProblemaLiquidar] = useState<ProblemaMostrado | null>(null);
-  const [resultado, setResultado] = useState<RespuestaLiquidacion | null>(null);
 
   const bajarPlantilla = async () => {
     setDescargando(true);
@@ -108,51 +107,13 @@ export function NuevaPage() {
         contribPct: "0",
         apPct: "0",
       });
-      setResultado(respuesta);
-      window.scrollTo({ top: 0 });
+      navigate(rutaResultado(respuesta.id));
     } catch (error) {
       setProblemaLiquidar(problemaDe(error));
     } finally {
       setLiquidando(false);
     }
   };
-
-  const otraVez = () => {
-    setArchivo(null);
-    setRevision(null);
-    setTarifa(TARIFA_VACIA);
-    setResultado(null);
-    if (entrada.current) entrada.current.value = "";
-    window.scrollTo({ top: 0 });
-  };
-
-  if (resultado) {
-    return (
-      <section className={`container ${estilos.pagina}`}>
-        <Seo title="Resultado — Liquidación AGPE" description="Resultado del mes." noindex />
-        <p className={estilos.eyebrow}>Liquidación AGPE / resultado</p>
-        <h1 className={estilos.titulo}>{capitalizar(nombreMes(resultado.resultado.periodo))}</h1>
-        <p className={estilos.subtitulo}>
-          Quedó guardada en tu historial. Así se calcula el valor de tus excedentes.
-        </p>
-        <Avisos avisos={resultado.resultado.avisos} />
-        <div className={estilos.bloque}>
-          <TablaDesglose renglones={resultado.desglose} titulo="Desglose de la liquidación" />
-        </div>
-        <p className={estilos.aviso}>
-          Cálculo de referencia, no reemplaza la factura oficial de tu comercializador.
-        </p>
-        <div className={`${estilos.acciones} ${estilos.bloque}`}>
-          <Link className={estilos.boton} to={RUTAS.panel}>
-            Ir al panel
-          </Link>
-          <button className={estilos.enlace} type="button" onClick={otraVez}>
-            Liquidar otro mes
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section className={`container ${estilos.pagina}`}>
@@ -316,10 +277,6 @@ export function NuevaPage() {
   );
 }
 
-function capitalizar(texto: string): string {
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
 function Problema({ problema }: { problema: ProblemaMostrado }) {
   return (
     <div className={estilos.bloque} role="alert">
@@ -341,19 +298,5 @@ function Problema({ problema }: { problema: ProblemaMostrado }) {
         </ul>
       ) : null}
     </div>
-  );
-}
-
-function Avisos({ avisos }: { avisos: Aviso[] }) {
-  if (avisos.length === 0) return null;
-  return (
-    <ul className={`${estilos.problemas} ${estilos.bloque}`}>
-      {avisos.map((a) => (
-        <li key={a.codigo}>
-          {a.mensaje}
-          {a.detalle.length > 0 ? ` (${a.detalle.join(", ")})` : null}
-        </li>
-      ))}
-    </ul>
   );
 }

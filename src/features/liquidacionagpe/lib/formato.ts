@@ -56,6 +56,11 @@ export function formatoFecha(iso: string): string {
   return `${parte("day")} ${parte("month")} ${parte("year")}`;
 }
 
+/** «noviembre de 2026» → «Noviembre de 2026». */
+export function capitalizar(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 /** «2026-11» → «11-2026», para tablas. */
 export function mesCorto(periodo: string): string {
   const [anio, mes] = periodo.split("-");

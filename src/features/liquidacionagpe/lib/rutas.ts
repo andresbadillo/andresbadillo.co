@@ -12,6 +12,11 @@ export const RUTAS = {
   politica: `${BASE}/politica-datos`,
 } as const;
 
+/** Página del resultado de una liquidación guardada (5.6). */
+export function rutaResultado(id: number): string {
+  return `${BASE}/resultado/${id}`;
+}
+
 const CLAVE_VOLVER = "agpe-volver-a";
 
 /**

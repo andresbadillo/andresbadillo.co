@@ -1,0 +1,165 @@
+import { Seo } from "@/components/Seo/Seo";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Avisos } from "../componentes/Avisos";
+import { TablaDesglose } from "../componentes/TablaDesglose";
+import { capitalizar, formatoFecha, nombreMes } from "../lib/formato";
+import {
+  desgloseDe,
+  estadoDe,
+  idDeRuta,
+  leerLiquidacion,
+  leerMasReciente,
+  type LiquidacionGuardada,
+} from "../lib/resultado";
+import { RUTAS, rutaResultado } from "../lib/rutas";
+import estilos from "../estilos/Agpe.module.scss";
+
+type Estado = LiquidacionGuardada | "cargando" | "no_existe" | "error";
+
+/** Avisos que ya explica la marca «Provisional» o «Preliminar» de arriba. */
+const AVISOS_DE_LA_MARCA = new Set(["precios_preliminares", "horas_sin_precio"]);
+
+/** Pesos por kWh con dos decimales: «$ 850,25/kWh». */
+function pesosKwh(valor: number): string {
+  const texto = new Intl.NumberFormat("es-CO", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(valor);
+  return `$ ${texto}/kWh`;
+}
+
+/**
+ * Resultado de una liquidación guardada (5.6): `/liquidacionagpe/resultado/:id`. Se llega al
+ * liquidar o desde el historial. RLS: si el id no es del usuario, se ve como «no existe».
+ */
+export function ResultadoPage() {
+  const id = idDeRuta(useParams().id);
+  const [estado, setEstado] = useState<Estado>(id ? "cargando" : "no_existe");
+  const [masReciente, setMasReciente] = useState<{ id: number; creado_en: string } | null>(null);
+
+  const cargar = useCallback(() => {
+    if (!id) return;
+    setEstado("cargando");
+    setMasReciente(null);
+    leerLiquidacion(id)
+      .then((l) => {
+        setEstado(l ?? "no_existe");
+        // Si falla, solo se pierde el aviso: el resultado se muestra igual.
+        if (l) leerMasReciente(l).then(setMasReciente, () => undefined);
+      })
+      .catch(() => setEstado("error"));
+  }, [id]);
+
+  useEffect(cargar, [cargar]);
+
+  const volver = (
+    <Link className={estilos.enlace} to={RUTAS.panel}>
+      Volver al panel
+    </Link>
+  );
+
+  if (estado === "cargando" || estado === "no_existe" || estado === "error") {
+    return (
+      <section className={`container ${estilos.pagina}`}>
+        <Seo title="Resultado — Liquidación AGPE" description="Resultado del mes." noindex />
+        <p className={estilos.eyebrow}>Liquidación AGPE / resultado</p>
+        <h1 className={estilos.titulo}>Resultado</h1>
+        {estado === "cargando" ? (
+          <p className={estilos.subtitulo} aria-live="polite">
+            Cargando la liquidación…
+          </p>
+        ) : estado === "no_existe" ? (
+          <p className={estilos.subtitulo}>No encontramos esa liquidación en tu cuenta. {volver}</p>
+        ) : (
+          <div className={`${estilos.acciones} ${estilos.bloque}`}>
+            <p className={estilos.error} role="alert">
+              No pudimos cargar la liquidación.
+            </p>
+            <button className={estilos.enlace} type="button" onClick={cargar}>
+              Reintentar
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  const l = estado;
+  const marca = estadoDe(l);
+  const mes = capitalizar(nombreMes(l.periodo));
+
+  return (
+    <section className={`container ${estilos.pagina}`}>
+      <Seo title={`${mes} — Liquidación AGPE`} description="Resultado del mes." noindex />
+      <p className={estilos.eyebrow}>Liquidación AGPE / resultado</p>
+      <h1 className={estilos.titulo}>{mes}</h1>
+      <p className={estilos.subtitulo}>
+        Así se calcula el valor de tus excedentes del mes. {volver}
+      </p>
+
+      <div className={`${estilos.columnas} ${estilos.seccion}`}>
+        <div>
+          {masReciente ? (
+            <p className={estilos.provisional}>
+              <strong>Hay una liquidación más reciente de este mes</strong>, calculada el{" "}
+              {formatoFecha(masReciente.creado_en)}. Esta es una versión anterior.{" "}
+              <Link className={estilos.enlace} to={rutaResultado(masReciente.id)}>
+                Ver la más reciente
+              </Link>
+            </p>
+          ) : null}
+          {marca ? (
+            <p className={estilos.provisional}>
+              <strong>{marca.etiqueta}.</strong> {marca.texto}
+            </p>
+          ) : null}
+          <div className={estilos.bloque}>
+            <TablaDesglose
+              renglones={desgloseDe(l)}
+              titulo={`Desglose de ${nombreMes(l.periodo)}`}
+            />
+          </div>
+          <Avisos avisos={l.avisos.filter((a) => !AVISOS_DE_LA_MARCA.has(a.codigo))} />
+          <p className={estilos.aviso}>
+            Cálculo de referencia, no reemplaza la factura oficial de tu comercializador.
+          </p>
+        </div>
+
+        <div className={estilos.tarjeta}>
+          <h2 className={estilos.tituloSeccion}>Datos usados</h2>
+          <dl className={estilos.datos}>
+            <div>
+              <dt>CU de la factura</dt>
+              <dd>{pesosKwh(l.cu)}</dd>
+            </div>
+            <div>
+              <dt>Cvm,i,j de la factura</dt>
+              <dd>{pesosKwh(l.cvm)}</dd>
+            </div>
+            <div>
+              <dt>Precios de bolsa de XM</dt>
+              <dd>
+                {l.precios_cargados_en
+                  ? `Consultados el ${formatoFecha(l.precios_cargados_en)}`
+                  : "Sin fecha"}
+              </dd>
+            </div>
+            <div>
+              <dt>Calculada</dt>
+              <dd>{formatoFecha(l.creado_en)}</dd>
+            </div>
+          </dl>
+          <p className={estilos.aviso}>Versión del motor de cálculo: {l.motor_version}.</p>
+        </div>
+      </div>
+
+      <div className={`${estilos.acciones} ${estilos.bloque}`}>
+        <Link className={estilos.boton} to={RUTAS.nueva}>
+          Nueva liquidación
+        </Link>
+        {volver}
+      </div>
+    </section>
+  );
+}

@@ -7,6 +7,7 @@ import { InicioPage } from "./paginas/InicioPage";
 import { PanelPage } from "./paginas/PanelPage";
 import { PoliticaDatosPage } from "./paginas/PoliticaDatosPage";
 import { RegistroPage } from "./paginas/RegistroPage";
+import { ResultadoPage } from "./paginas/ResultadoPage";
 import { RUTAS } from "./lib/rutas";
 import { AgpeRoute } from "./sesion/AgpeRoute";
 import { SesionAgpeProvider } from "./sesion/SesionAgpe";
@@ -30,6 +31,7 @@ export default function LiquidacionAgpe() {
         <Route element={<AgpeRoute />}>
           <Route path="panel" element={<PanelPage />} />
           <Route path="nueva" element={<NuevaPage />} />
+          <Route path="resultado/:id" element={<ResultadoPage />} />
         </Route>
         <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />
       </Routes>

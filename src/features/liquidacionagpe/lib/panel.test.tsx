@@ -1,9 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 import { TablaHistorial } from "../componentes/TablaHistorial";
 import { TarjetaFrontera } from "../componentes/TarjetaFrontera";
 import type { Frontera } from "./api";
 import { formatoFecha, formatoKw, mesCorto, resumenVe } from "./formato";
+import { LIMITE_HISTORIAL, ultimaPorMes } from "./panel";
+
+vi.mock("./cliente", () => ({ agpe: {} }));
 
 const FRONTERA: Frontera = {
   id: 1,
@@ -55,37 +59,42 @@ describe("TarjetaFrontera", () => {
 describe("TablaHistorial", () => {
   it("una fila por liquidación con mes, VE en palabras y marca de provisional", () => {
     const html = renderToStaticMarkup(
-      <TablaHistorial
-        filas={[
-          {
-            id: 2,
-            periodo: "2026-11",
-            ve: 20356.86,
-            imp: 378,
-            exp: 450,
-            exc1: 378,
-            exc2: 72,
-            provisional: false,
-            preliminar: false,
-            creado_en: "2026-12-18T15:00:00Z",
-          },
-          {
-            id: 1,
-            periodo: "2026-12",
-            ve: -800,
-            imp: 400,
-            exp: 100,
-            exc1: 100,
-            exc2: 0,
-            provisional: true,
-            preliminar: false,
-            creado_en: "2026-12-10T15:00:00Z",
-          },
-        ]}
-      />,
+      <MemoryRouter>
+        <TablaHistorial
+          filas={[
+            {
+              id: 2,
+              periodo: "2026-11",
+              ve: 20356.86,
+              imp: 378,
+              exp: 450,
+              exc1: 378,
+              exc2: 72,
+              provisional: false,
+              preliminar: false,
+              creado_en: "2026-12-18T15:00:00Z",
+              veces: 2,
+            },
+            {
+              id: 1,
+              periodo: "2026-12",
+              ve: -800,
+              imp: 400,
+              exp: 100,
+              exc1: 100,
+              exc2: 0,
+              provisional: true,
+              preliminar: false,
+              creado_en: "2026-12-10T15:00:00Z",
+              veces: 1,
+            },
+          ]}
+        />
+      </MemoryRouter>,
     );
     expect(html.match(/<tr>/g)).toHaveLength(3); // encabezado + 2 filas
     expect(html).toContain(">11-2026<");
+    expect(html).toContain('href="/liquidacionagpe/resultado/2"');
     expect(html).toContain('title="noviembre de 2026"');
     for (const kwh of ["378 kWh", "450 kWh", "72 kWh", "0 kWh"]) expect(html).toContain(kwh);
     expect(html).toMatch(/Importación.*Exportación.*Exc1.*Exc2.*VE.*Calculada/);
@@ -93,5 +102,47 @@ describe("TablaHistorial", () => {
     expect(html).toContain("A pagar");
     expect(html).toContain("Provisional");
     expect(html).toContain("18 dic 2026");
+    expect(html.match(/Liquidado \d+ veces/g)).toEqual(["Liquidado 2 veces"]);
+  });
+});
+
+describe("ultimaPorMes (D-034)", () => {
+  const fila = (id: number, periodo: string, creado_en: string) => ({
+    id,
+    periodo,
+    ve: id,
+    imp: 0,
+    exp: 0,
+    exc1: 0,
+    exc2: 0,
+    provisional: false,
+    preliminar: false,
+    creado_en,
+  });
+
+  it("deja la más reciente de cada mes, cuenta las veces y ordena por mes", () => {
+    // Llegan de la más reciente a la más antigua.
+    const resultado = ultimaPorMes([
+      fila(5, "2026-10", "2026-12-18T10:00:00Z"),
+      fila(4, "2026-11", "2026-12-17T10:00:00Z"),
+      fila(3, "2026-10", "2026-12-05T10:00:00Z"),
+      fila(2, "2026-11", "2026-12-04T10:00:00Z"),
+      fila(1, "2026-11", "2026-12-03T10:00:00Z"),
+    ]);
+    expect(resultado.map((r) => [r.periodo, r.id, r.veces])).toEqual([
+      ["2026-11", 4, 3],
+      ["2026-10", 5, 2],
+    ]);
+  });
+
+  it("muestra a lo sumo 36 meses", () => {
+    const muchas = Array.from({ length: 40 }, (_, i) =>
+      fila(
+        i + 1,
+        `20${23 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`,
+        "2026-12-01T00:00:00Z",
+      ),
+    );
+    expect(ultimaPorMes(muchas)).toHaveLength(LIMITE_HISTORIAL);
   });
 });
