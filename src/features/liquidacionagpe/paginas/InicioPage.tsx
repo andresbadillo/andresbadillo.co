@@ -50,13 +50,16 @@ export function InicioPage() {
           <div className={estilos.seccion}>
             <h2 className={estilos.tituloSeccion}>Cómo funciona</h2>
             <ol className={estilos.lista}>
-              <li>Ingresa con tu correo, Google o Microsoft y registra tu frontera.</li>
+              <li>Ingresa con tu correo, Google o Microsoft y registra tu cuenta (NIU).</li>
               <li>Descarga la plantilla del mes y pega la energía horaria de tu medidor.</li>
               <li>
-                Súbela con el CU, el Cvm,i,j y los porcentajes de contribución y alumbrado público
-                de tu factura.
+                Súbela y escribe el CU y el Cvm,i,j de tu factura de ese mes: te explicamos dónde
+                encontrarlos.
               </li>
-              <li>Recibe el desglose en pantalla y en PDF por correo.</li>
+              <li>
+                Recibe el desglose hasta el valor de tus excedentes (VE), en pantalla y en PDF por
+                correo.
+              </li>
             </ol>
           </div>
         </div>

@@ -6,7 +6,8 @@ import type { RenglonDesglose } from "./api";
  *
  * Caso: casa con 5 kW de paneles. Cada día importa 0,7 kWh por hora fuera de 10:00–16:00
  * (18 h) y exporta 2,5 kWh por hora entre 10:00 y 16:00 (6 h). Tarifa: CU 850 $/kWh,
- * Cvm,i,j 65 $/kWh, sin contribución ni alumbrado público (el motor omite esos renglones en 0 %).
+ * Cvm,i,j 65 $/kWh. La herramienta llega hasta el VE (D-026): el renglón «total» de la API se
+ * guarda tal cual, pero `TablaDesglose` no lo muestra.
  *
  * Si cambia el motor o la forma del desglose, se regenera con los mismos datos.
  */

@@ -47,25 +47,29 @@ describe("TablaDesglose", () => {
     expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones);
     expect(html).toContain("Saldo a favor");
     expect(html).toContain("$ 20.357");
-    expect(html).not.toContain("Total a pagar (negativo");
+    expect(html).not.toContain("Total a pagar");
   });
 
-  it("con total positivo dice «Total a pagar»", () => {
+  it("termina en el VE: «A pagar» si es negativo y sin contribución, AP ni total", () => {
     const html = renderToStaticMarkup(
       <TablaDesglose
         titulo="x"
         renglones={[
+          { clave: "ve", etiqueta: "Valor de los excedentes (VE)", valor: -15200.4, unidad: "COP" },
+          { clave: "contribucion", etiqueta: "Contribución (20 %)", valor: 10, unidad: "COP" },
+          { clave: "ap", etiqueta: "Alumbrado público (10 %)", valor: 5, unidad: "COP" },
           {
             clave: "total",
             etiqueta: "Total a pagar (negativo = saldo a favor)",
-            valor: 15200.4,
+            valor: 1,
             unidad: "COP",
           },
         ]}
       />,
     );
-    expect(html).toContain("Total a pagar");
+    expect(html).toContain("A pagar");
     expect(html).toContain("$ 15.200");
+    expect(html).not.toMatch(/Contribución|Alumbrado|Total a pagar/);
   });
 });
 

@@ -252,10 +252,15 @@
   }
 }
 
-.filaDestacada th,
-.filaDestacada td {
-  color: var(--fg);
-  font-weight: 600;
+/* Debajo de «Saldo a favor» / «A pagar»: qué valor es (metadatos, DESIGN.md). */
+.subetiqueta {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .filaTotal th,
@@ -274,4 +279,31 @@
   margin: var(--space-4) 0 0;
   color: var(--muted);
   font-size: 0.86rem;
+}
+
+/* --- Registro de frontera (5.3): mismas etiquetas que los campos del admin. ------------- */
+
+.campo {
+  display: grid;
+  gap: 0.38rem;
+}
+
+.etiqueta {
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.grupo {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.opciones {
+  display: grid;
+  gap: var(--space-2);
 }

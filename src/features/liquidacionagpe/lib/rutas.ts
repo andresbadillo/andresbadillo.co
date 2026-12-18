@@ -6,6 +6,7 @@ export const RUTAS = {
   ingresar: `${BASE}/ingresar`,
   callback: `${BASE}/auth/callback`,
   consentimiento: `${BASE}/consentimiento`,
+  registro: `${BASE}/registro`,
   panel: `${BASE}/panel`,
   politica: `${BASE}/politica-datos`,
 } as const;
