@@ -33,6 +33,9 @@ export function InicioPage() {
         <Link className={estilos.boton} to={RUTAS.panel}>
           {accion}
         </Link>
+        <Link className={estilos.botonNeutro} to={RUTAS.metodologia}>
+          Cómo se calcula
+        </Link>
       </div>
 
       <div className={`${estilos.columnas} ${estilos.seccion}`}>
@@ -74,7 +77,10 @@ export function InicioPage() {
             <TablaDesglose renglones={EJEMPLO.desglose} titulo="Desglose del ejemplo" />
           </div>
           <p className={estilos.aviso}>
-            Cálculo de referencia, no reemplaza la factura oficial de tu comercializador.
+            Cálculo de referencia, no reemplaza la factura oficial de tu comercializador.{" "}
+            <Link className={estilos.enlace} to={RUTAS.metodologia}>
+              Ver la metodología
+            </Link>
           </p>
         </div>
       </div>

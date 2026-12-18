@@ -10,6 +10,7 @@ export const RUTAS = {
   panel: `${BASE}/panel`,
   nueva: `${BASE}/nueva`,
   politica: `${BASE}/politica-datos`,
+  metodologia: `${BASE}/metodologia`,
 } as const;
 
 /** Página del resultado de una liquidación guardada (5.6). */

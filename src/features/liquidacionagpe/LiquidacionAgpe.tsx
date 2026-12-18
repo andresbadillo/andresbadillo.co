@@ -4,6 +4,7 @@ import { ConsentimientoPage } from "./paginas/ConsentimientoPage";
 import { IngresarPage } from "./paginas/IngresarPage";
 import { NuevaPage } from "./paginas/NuevaPage";
 import { InicioPage } from "./paginas/InicioPage";
+import { MetodologiaPage } from "./paginas/MetodologiaPage";
 import { PanelPage } from "./paginas/PanelPage";
 import { PoliticaDatosPage } from "./paginas/PoliticaDatosPage";
 import { RegistroPage } from "./paginas/RegistroPage";
@@ -25,6 +26,7 @@ export default function LiquidacionAgpe() {
         <Route path="auth/callback" element={<CallbackPage />} />
         <Route path="consentimiento" element={<ConsentimientoPage />} />
         <Route path="politica-datos" element={<PoliticaDatosPage />} />
+        <Route path="metodologia" element={<MetodologiaPage />} />
         <Route element={<AgpeRoute exigeFrontera={false} />}>
           <Route path="registro" element={<RegistroPage />} />
         </Route>

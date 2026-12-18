@@ -182,7 +182,10 @@ export function ResultadoPage() {
           </div>
           <Avisos avisos={l.avisos.filter((a) => !AVISOS_DE_LA_MARCA.has(a.codigo))} />
           <p className={estilos.aviso}>
-            Cálculo de referencia, no reemplaza la factura oficial de tu comercializador.
+            Cálculo de referencia, no reemplaza la factura oficial de tu comercializador.{" "}
+            <Link className={estilos.enlace} to={RUTAS.metodologia}>
+              Cómo se calcula
+            </Link>
           </p>
         </div>
 

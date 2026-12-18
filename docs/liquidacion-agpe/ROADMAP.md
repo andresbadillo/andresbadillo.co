@@ -2,7 +2,7 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 hecha (5.1 a 5.6; landing ajustada a D-026 y D-027). Fase 6 hecha (6.1 a 6.3). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
+**Estado actual:** Fases 0 a 3 hechas (motor `agpe_core`; precios de XM con `agpe_xm`; login, consentimiento y registro público con CAPTCHA). Fase 4 hecha (API FastAPI en Vercel; D-003 validada). Fase 5 hecha (5.1 a 5.6; landing ajustada a D-026 y D-027). Fase 6 hecha (6.1 a 6.3). Fase 7 en curso (7.1 hecha). Tras el merge: publicar la app de Google. P-12 cerrada (D-025 aprobada).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
 **Última actualización:** 2026-12-17.
 
@@ -408,7 +408,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 
 | # | Subfase | Estado |
 |---|---|---|
-| 7.1 | Página de metodología: fórmulas, fuentes, supuestos, asignación y tope; enlazarla desde la landing y desde el aviso del resultado | pendiente |
+| 7.1 | Metodología. Hecho: página pública `/metodologia` (`MetodologiaPage`) con índice y ocho secciones: qué calcula (hasta el VE), datos que usa (archivo, factura, XM), la fórmula del art. 26 con las mismas etiquetas del desglose, la asignación cronológica de Exc2 (`hx`, con ejemplo; la prorrata solo para comparar), el tope por precio de escasez de D-007 (con el caso de nov-2026 y la lectura alternativa `ponderado_siempre`), preliminar y provisional, normas (174/2021, 101 072/2025, 101 087/2025, 101 097/2026, XM) y lo que no hace. Fórmulas en mono con scroll horizontal en el celular. Enlaces: «Cómo se calcula» junto al botón de la landing, «Ver la metodología» en el ejemplo y «Cómo se calcula» en el aviso del resultado. 4 pruebas | hecho |
 | 7.2 | Política de tratamiento de datos provisional («pendiente de revisión legal») | pendiente |
 | 7.3 | Pruebas de punta a punta con el stack local (OTP real en el buzón local de Supabase) y lista de verificación manual para Google y Microsoft | pendiente |
 
