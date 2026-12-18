@@ -13,8 +13,6 @@ export interface LiquidacionResumen {
   provisional: boolean;
   preliminar: boolean;
   creado_en: string;
-  /** Cuántas veces se liquidó ese mes (esta es la más reciente). */
-  veces: number;
 }
 
 /** Meses que muestra el historial. */
@@ -27,19 +25,12 @@ export const LIMITE_HISTORIAL = 36;
 export const FILAS_LEIDAS = 500;
 
 /**
- * Deja la liquidación más reciente de cada mes (D-034) y cuenta cuántas hubo. Las anteriores
- * siguen guardadas y se ven desde el resultado. `filas` llega de la más reciente a la más
- * antigua; el historial queda del mes más reciente al más antiguo.
+ * Deja la liquidación más reciente de cada mes (D-034), sin decir cuántas hubo. `filas` llega de
+ * la más reciente a la más antigua; el historial queda del mes más reciente al más antiguo.
  */
-export function ultimaPorMes(
-  filas: readonly Omit<LiquidacionResumen, "veces">[],
-): LiquidacionResumen[] {
+export function ultimaPorMes(filas: readonly LiquidacionResumen[]): LiquidacionResumen[] {
   const porMes = new Map<string, LiquidacionResumen>();
-  for (const fila of filas) {
-    const vista = porMes.get(fila.periodo);
-    if (vista) vista.veces += 1;
-    else porMes.set(fila.periodo, { ...fila, veces: 1 });
-  }
+  for (const fila of filas) if (!porMes.has(fila.periodo)) porMes.set(fila.periodo, fila);
   return [...porMes.values()]
     .sort((a, b) => (a.periodo < b.periodo ? 1 : a.periodo > b.periodo ? -1 : 0))
     .slice(0, LIMITE_HISTORIAL);

@@ -38,6 +38,15 @@ export function avisoDeCorreo(envio: EnvioCorreo | null | undefined): AvisoCorre
   }
 }
 
+/** ¿Se llega al resultado justo después de «Liquidar»? (NuevaPage lo marca al navegar). */
+export function recienLiquidada(estado: unknown): boolean {
+  return (
+    !!estado &&
+    typeof estado === "object" &&
+    (estado as { recienLiquidada?: unknown }).recienLiquidada === true
+  );
+}
+
 /** Lee el envío que NuevaPage pasa en el estado de la navegación. */
 export function envioDeEstado(estado: unknown): EnvioCorreo | null {
   if (!estado || typeof estado !== "object" || !("correo" in estado)) return null;

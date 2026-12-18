@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoDeCorreo, envioDeEstado } from "./correo";
+import { avisoDeCorreo, envioDeEstado, recienLiquidada } from "./correo";
 
 describe("aviso del correo con el PDF (6.2)", () => {
   it("cuenta a qué correo se envió", () => {
@@ -26,5 +26,14 @@ describe("aviso del correo con el PDF (6.2)", () => {
     expect(envioDeEstado(null)).toBeNull();
     expect(envioDeEstado({ otra: 1 })).toBeNull();
     expect(envioDeEstado({ correo: "x" })).toBeNull();
+  });
+});
+
+describe("llegada desde «Liquidar»", () => {
+  it("solo cuenta la marca que pone NuevaPage", () => {
+    expect(recienLiquidada({ recienLiquidada: true, correo: { estado: "fallo" } })).toBe(true);
+    expect(recienLiquidada({ correo: { estado: "fallo" } })).toBe(false);
+    expect(recienLiquidada({ recienLiquidada: "sí" })).toBe(false);
+    expect(recienLiquidada(null)).toBe(false);
   });
 });

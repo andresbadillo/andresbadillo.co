@@ -54,6 +54,9 @@ def test_mensaje_de_la_liquidacion():
     assert "https://andresbadillo.co/liquidacionagpe/resultado/5" in mensaje.texto
     assert 'href="https://andresbadillo.co/liquidacionagpe/resultado/5"' in mensaje.html
     assert mensaje.adjunto_nombre == "liquidacion-agpe-2026-11.pdf"
+    # Aporte voluntario (6.3): la llave de Bre-B, en el texto y en el HTML.
+    assert "invitarme un café por Bre-B con la llave @raul064" in mensaje.texto
+    assert "<strong>@raul064</strong>" in mensaje.html
 
 
 def test_ve_negativo_es_a_pagar():

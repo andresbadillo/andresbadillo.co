@@ -3,8 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./cliente", () => ({ agpe: {} }));
 
 const { ErrorApiAgpe } = await import("./api");
-const { leerPesosKwh, mesActual, mesesDisponibles, mesPorDefecto, problemaDe, validarTarifa } =
-  await import("./nueva");
+const {
+  archivoSoltado,
+  leerPesosKwh,
+  mesActual,
+  mesesDisponibles,
+  mesPorDefecto,
+  problemaDe,
+  validarTarifa,
+} = await import("./nueva");
 
 describe("meses", () => {
   it("el mes en curso es el de Colombia, no el de UTC", () => {
@@ -18,8 +25,14 @@ describe("meses", () => {
     const meses = mesesDisponibles(new Date("2026-12-18T15:00:00Z"));
     expect(meses[0]).toBe("2026-12");
     expect(meses[1]).toBe("2026-11");
-    expect(meses.at(-1)).toBe("2022-01");
-    expect(meses).toHaveLength(5 * 12);
+    expect(meses.at(-1)).toBe("2026-01");
+    expect(meses).toHaveLength(12);
+    // Cerca del inicio no baja de enero de 2022.
+    expect(mesesDisponibles(new Date("2022-03-10T15:00:00Z"))).toEqual([
+      "2022-03",
+      "2022-02",
+      "2022-01",
+    ]);
   });
 });
 
@@ -80,5 +93,27 @@ describe("problemaDe", () => {
       { codigo: "tarifa_invalida", mensaje: "CU no.", detalle: [] },
     ]);
     expect(problemaDe(new Error("x")).mensaje).toMatch(/nuestro lado/);
+  });
+});
+
+describe("archivo soltado (arrastrar y soltar)", () => {
+  const lista = (...archivos: File[]) => archivos as unknown as FileList;
+  const xlsx = new File(["x"], "plantilla-agpe-2026-10.xlsx");
+
+  it("acepta un solo .xlsx", () => {
+    expect(archivoSoltado(lista(xlsx))).toBe(xlsx);
+    const mayusculas = new File(["x"], "ENERGIA.XLSX");
+    expect(archivoSoltado(lista(mayusculas))).toBe(mayusculas);
+  });
+
+  it("rechaza otro tipo, varios archivos o ninguno", () => {
+    expect(archivoSoltado(lista(new File(["x"], "factura.pdf")))).toMatchObject({
+      mensaje: "El archivo debe ser un Excel .xlsx, como la plantilla.",
+    });
+    expect(archivoSoltado(lista(xlsx, xlsx))).toMatchObject({
+      mensaje: "Suelta un solo archivo: el del mes que vas a liquidar.",
+    });
+    expect(archivoSoltado(lista())).toMatchObject({ problemas: [] });
+    expect(archivoSoltado(null)).toMatchObject({ problemas: [] });
   });
 });

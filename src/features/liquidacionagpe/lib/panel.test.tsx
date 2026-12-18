@@ -73,7 +73,6 @@ describe("TablaHistorial", () => {
               provisional: false,
               preliminar: false,
               creado_en: "2026-12-18T15:00:00Z",
-              veces: 2,
             },
             {
               id: 1,
@@ -86,7 +85,6 @@ describe("TablaHistorial", () => {
               provisional: true,
               preliminar: false,
               creado_en: "2026-12-10T15:00:00Z",
-              veces: 1,
             },
           ]}
         />
@@ -102,7 +100,7 @@ describe("TablaHistorial", () => {
     expect(html).toContain("A pagar");
     expect(html).toContain("Provisional");
     expect(html).toContain("18 dic 2026");
-    expect(html.match(/Liquidado \d+ veces/g)).toEqual(["Liquidado 2 veces"]);
+    expect(html).not.toMatch(/veces/);
   });
 });
 
@@ -120,7 +118,7 @@ describe("ultimaPorMes (D-034)", () => {
     creado_en,
   });
 
-  it("deja la más reciente de cada mes, cuenta las veces y ordena por mes", () => {
+  it("deja la más reciente de cada mes y ordena por mes", () => {
     // Llegan de la más reciente a la más antigua.
     const resultado = ultimaPorMes([
       fila(5, "2026-10", "2026-12-18T10:00:00Z"),
@@ -129,9 +127,9 @@ describe("ultimaPorMes (D-034)", () => {
       fila(2, "2026-11", "2026-12-04T10:00:00Z"),
       fila(1, "2026-11", "2026-12-03T10:00:00Z"),
     ]);
-    expect(resultado.map((r) => [r.periodo, r.id, r.veces])).toEqual([
-      ["2026-11", 4, 3],
-      ["2026-10", 5, 2],
+    expect(resultado.map((r) => [r.periodo, r.id])).toEqual([
+      ["2026-11", 4],
+      ["2026-10", 5],
     ]);
   });
 

@@ -56,9 +56,6 @@ export function TablaHistorial({ filas }: Props) {
                       {fila.provisional ? "Provisional" : "Preliminar"}
                     </span>
                   ) : null}
-                  {fila.veces > 1 ? (
-                    <span className={estilos.subetiqueta}>Liquidado {fila.veces} veces</span>
-                  ) : null}
                 </th>
                 <td>{formatoKwh(fila.imp)}</td>
                 <td>{formatoKwh(fila.exp)}</td>

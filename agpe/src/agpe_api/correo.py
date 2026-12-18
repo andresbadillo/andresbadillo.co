@@ -137,6 +137,10 @@ class EnviadorResend:
 # --- Contenido --------------------------------------------------------------------------------
 
 
+# Aporte voluntario (6.3): la misma llave pública que muestra la tarjeta del resultado.
+LLAVE_BREB = "@raul064"
+
+
 def mensaje_liquidacion(fila: dict, para: str, pdf: bytes, sitio: str) -> Mensaje:
     """Correo con el PDF de la liquidación ``fila`` (con ``id``)."""
     mes = nombre_mes(str(fila["periodo"]))
@@ -158,6 +162,9 @@ def mensaje_liquidacion(fila: dict, para: str, pdf: bytes, sitio: str) -> Mensaj
             "Vuelve a liquidar desde el día 8 del mes siguiente."
         )
     aviso = "Es un cálculo de referencia: no reemplaza la factura oficial de tu comercializador."
+    cafe = (
+        f"¿Te sirvió? Puedes invitarme un café por Bre-B con la llave {LLAVE_BREB}. Es voluntario."
+    )
 
     texto = "\n\n".join(
         parte
@@ -167,6 +174,7 @@ def mensaje_liquidacion(fila: dict, para: str, pdf: bytes, sitio: str) -> Mensaj
             f"Valor de los excedentes (VE). {saldo}.",
             marca,
             f"También la puedes ver en línea: {enlace}",
+            cafe,
             aviso,
             "Andrés Badillo\nandresbadillo.co",
         )
@@ -186,6 +194,7 @@ def mensaje_liquidacion(fila: dict, para: str, pdf: bytes, sitio: str) -> Mensaj
 <p style="margin:-10px 0 16px;font-size:22px;font-weight:600;color:#c86f3a">{e(saldo)}</p>
 {f"<p {parrafo}>{e(marca)}</p>" if marca else ""}
 <p style="margin:0 0 24px"><a href="{e(enlace)}" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#c86f3a;color:#ffffff;font-weight:600;text-decoration:none">Ver la liquidación en línea</a></p>
+<p {parrafo}>¿Te sirvió? Puedes invitarme un café ☕ por Bre-B con la llave <strong>{e(LLAVE_BREB)}</strong>. Es voluntario.</p>
 <p {tenue}>{e(aviso)}</p>
 <p {tenue}>Andrés Badillo · <a href="{e(sitio)}" style="color:#c86f3a">andresbadillo.co</a></p>
 </div></body></html>"""

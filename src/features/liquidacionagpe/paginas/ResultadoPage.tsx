@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Avisos } from "../componentes/Avisos";
 import { TablaDesglose } from "../componentes/TablaDesglose";
+import { TintoBreb } from "../componentes/TintoBreb";
 import { descargarPdf, enviarPorCorreo, guardarArchivo } from "../lib/api";
-import { type AvisoCorreo, avisoDeCorreo, envioDeEstado } from "../lib/correo";
+import { type AvisoCorreo, avisoDeCorreo, envioDeEstado, recienLiquidada } from "../lib/correo";
 import { capitalizar, formatoFecha, nombreMes } from "../lib/formato";
 import { problemaDe } from "../lib/nueva";
 import {
@@ -43,10 +44,14 @@ export function ResultadoPage() {
   const [descargando, setDescargando] = useState(false);
   const ubicacion = useLocation();
   const navigate = useNavigate();
-  // Al llegar desde «Liquidar», la API ya intentó enviar el PDF: se cuenta una sola vez.
-  const [avisoCorreo, setAvisoCorreo] = useState<AvisoCorreo | null>(() =>
-    avisoDeCorreo(envioDeEstado(ubicacion.state)),
-  );
+  // Al llegar desde «Liquidar»: «Tu liquidación está lista» y lo que pasó con el correo
+  // automático, una sola vez (el estado de la navegación se limpia abajo).
+  const [llegada] = useState(() => ({
+    lista: recienLiquidada(ubicacion.state),
+    correo: avisoDeCorreo(envioDeEstado(ubicacion.state)),
+  }));
+  // Solo para «Enviármelo por correo».
+  const [avisoCorreo, setAvisoCorreo] = useState<AvisoCorreo | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
@@ -141,6 +146,17 @@ export function ResultadoPage() {
       <p className={estilos.subtitulo}>
         Así se calcula el valor de tus excedentes del mes. {volver}
       </p>
+      {llegada.lista ? (
+        // Mismo grid que el resultado: el aviso ocupa el ancho de la columna del desglose.
+        <div className={`${estilos.columnas} ${estilos.bloque}`}>
+          <div className={estilos.liquidacionLista} role="status">
+            <p className={estilos.liquidacionListaTitulo}>
+              Tu liquidación de {nombreMes(l.periodo)} está lista
+            </p>
+            {llegada.correo ? <p className={estilos.nota}>{llegada.correo.texto}</p> : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className={`${estilos.columnas} ${estilos.seccion}`}>
         <div>
@@ -240,6 +256,7 @@ export function ResultadoPage() {
           ) : null}
         </div>
       ) : null}
+      <TintoBreb />
     </section>
   );
 }

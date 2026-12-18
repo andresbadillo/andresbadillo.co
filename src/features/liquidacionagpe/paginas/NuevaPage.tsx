@@ -1,6 +1,6 @@
 import { Seo } from "@/components/Seo/Seo";
 import controls from "@/styles/formControls.module.scss";
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   descargarPlantilla,
@@ -11,8 +11,10 @@ import {
 } from "../lib/api";
 import { Campo } from "../componentes/Campo";
 import { Avisos } from "../componentes/Avisos";
-import { capitalizar, formatoKwh, nombreMes } from "../lib/formato";
+import { SelectorMes } from "../componentes/SelectorMes";
+import { formatoKwh, nombreMes } from "../lib/formato";
 import {
+  archivoSoltado,
   mesesDisponibles,
   mesPorDefecto,
   problemaDe,
@@ -64,8 +66,10 @@ export function NuevaPage() {
     }
   };
 
-  const elegirArchivo = async (event: ChangeEvent<HTMLInputElement>) => {
-    const elegido = event.target.files?.[0] ?? null;
+  const [arrastrando, setArrastrando] = useState(false);
+  const ocupado = revisando || liquidando;
+
+  const elegirArchivo = async (elegido: File | null) => {
     setArchivo(elegido);
     setRevision(null);
     setProblemaArchivo(null);
@@ -79,6 +83,32 @@ export function NuevaPage() {
       setProblemaArchivo(problemaDe(error));
     } finally {
       setRevisando(false);
+    }
+  };
+
+  /** Arrastrar y soltar el archivo sobre el paso 2 (además del botón). */
+  const sobreZona = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = ocupado ? "none" : "copy";
+    if (!ocupado) setArrastrando(true);
+  };
+
+  const salirDeZona = (event: DragEvent<HTMLDivElement>) => {
+    // Solo al salir de la zona, no al pasar sobre sus hijos.
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setArrastrando(false);
+  };
+
+  const soltar = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setArrastrando(false);
+    if (ocupado) return;
+    const soltado = archivoSoltado(event.dataTransfer.files);
+    if (soltado instanceof File) {
+      if (entrada.current) entrada.current.value = "";
+      void elegirArchivo(soltado);
+    } else {
+      setProblemaArchivo(soltado);
     }
   };
 
@@ -107,7 +137,9 @@ export function NuevaPage() {
         contribPct: "0",
         apPct: "0",
       });
-      navigate(rutaResultado(respuesta.id), { state: { correo: respuesta.correo } });
+      navigate(rutaResultado(respuesta.id), {
+        state: { recienLiquidada: true, correo: respuesta.correo },
+      });
     } catch (error) {
       setProblemaLiquidar(problemaDe(error));
     } finally {
@@ -136,21 +168,15 @@ export function NuevaPage() {
             tienes el archivo lleno, sigue al paso 2.
           </p>
           <div className={`${estilos.acciones} ${estilos.bloque}`}>
-            <label className={controls.srOnly} htmlFor="mes">
+            <span id="etiqueta-mes" className={controls.srOnly}>
               Mes de la plantilla
-            </label>
-            <select
-              id="mes"
-              className={`${controls.input} ${estilos.selectorMes}`}
-              value={mes}
-              onChange={(event) => setMes(event.target.value)}
-            >
-              {meses.map((m) => (
-                <option key={m} value={m}>
-                  {capitalizar(nombreMes(m))}
-                </option>
-              ))}
-            </select>
+            </span>
+            <SelectorMes
+              meses={meses}
+              valor={mes}
+              alCambiar={setMes}
+              etiquetadoPor="etiqueta-mes"
+            />
             <button
               className={estilos.boton}
               type="button"
@@ -173,7 +199,13 @@ export function NuevaPage() {
             La plantilla llena o un Excel con las columnas FECHA, ENERGIA y 1 a 24. Máximo 1 MB.
             Tomamos el mes del archivo.
           </p>
-          <div className={`${estilos.acciones} ${estilos.bloque}`}>
+          <div
+            className={`${estilos.zonaArchivo} ${arrastrando ? estilos.zonaActiva : ""} ${estilos.bloque}`}
+            onDragEnter={sobreZona}
+            onDragOver={sobreZona}
+            onDragLeave={salirDeZona}
+            onDrop={soltar}
+          >
             <span className={estilos.archivo}>
               <input
                 ref={entrada}
@@ -181,15 +213,17 @@ export function NuevaPage() {
                 className={controls.srOnly}
                 type="file"
                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                disabled={revisando || liquidando}
-                onChange={(event) => void elegirArchivo(event)}
+                disabled={ocupado}
+                onChange={(event) => void elegirArchivo(event.target.files?.[0] ?? null)}
               />
               <label className={estilos.botonSecundario} htmlFor="archivo">
                 {archivo ? "Cambiar archivo" : "Elegir archivo"}
               </label>
             </span>
             <span className={estilos.nota} aria-live="polite">
-              {revisando ? `Revisando ${archivo?.name ?? "el archivo"}…` : (archivo?.name ?? "")}
+              {revisando
+                ? `Revisando ${archivo?.name ?? "el archivo"}…`
+                : (archivo?.name ?? (arrastrando ? "Suelta el archivo aquí" : "o arrástralo aquí"))}
             </span>
           </div>
           {problemaArchivo ? <Problema problema={problemaArchivo} /> : null}

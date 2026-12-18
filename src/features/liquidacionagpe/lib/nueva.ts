@@ -10,6 +10,9 @@ import { ErrorApiAgpe, type ProblemaArchivo } from "./api";
 /** Primer mes que liquida la API (Res. CREG 174 de 2021). */
 export const PRIMER_MES = "2022-01";
 
+/** Meses que ofrece el selector: el mes en curso y los 11 anteriores. */
+export const MESES_EN_LISTA = 12;
+
 /** Año y mes de hoy en Colombia, como `AAAA-MM`. */
 export function mesActual(ahora: Date = new Date()): string {
   const partes = new Intl.DateTimeFormat("en-CA", {
@@ -27,10 +30,15 @@ function mesMenos(periodo: string, meses: number): string {
   return `${Math.floor(indice / 12)}-${String((indice % 12) + 1).padStart(2, "0")}`;
 }
 
-/** Meses que se pueden liquidar, del más reciente (el mes en curso) a enero de 2022. */
+/**
+ * Meses del selector de plantilla, del más reciente (el mes en curso) hacia atrás: los últimos
+ * 12, sin pasar de enero de 2022. Un archivo más antiguo se puede subir igual: el mes se toma
+ * del archivo y la API acepta desde enero de 2022.
+ */
 export function mesesDisponibles(ahora: Date = new Date()): string[] {
   const meses: string[] = [];
-  for (let m = mesActual(ahora); m >= PRIMER_MES; m = mesMenos(m, 1)) meses.push(m);
+  let m = mesActual(ahora);
+  for (; meses.length < MESES_EN_LISTA && m >= PRIMER_MES; m = mesMenos(m, 1)) meses.push(m);
   return meses;
 }
 
@@ -94,6 +102,21 @@ export function validarTarifa(f: FormularioTarifa): {
 }
 
 // --- Errores de la API ----------------------------------------------------------------------
+
+/** Para arrastrar y soltar: solo se acepta un .xlsx (el selector ya lo filtra con `accept`). */
+export function archivoSoltado(archivos: FileList | null | undefined): File | ProblemaMostrado {
+  if (!archivos || archivos.length === 0) {
+    return { mensaje: "No recibimos ningún archivo. Inténtalo de nuevo.", problemas: [] };
+  }
+  if (archivos.length > 1) {
+    return { mensaje: "Suelta un solo archivo: el del mes que vas a liquidar.", problemas: [] };
+  }
+  const archivo = archivos[0];
+  if (!/\.xlsx$/i.test(archivo.name)) {
+    return { mensaje: "El archivo debe ser un Excel .xlsx, como la plantilla.", problemas: [] };
+  }
+  return archivo;
+}
 
 export interface ProblemaMostrado {
   mensaje: string;
