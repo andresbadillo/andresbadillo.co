@@ -244,6 +244,27 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
                 503, "auth_no_disponible", "No pudimos verificar tu sesión. Inténtalo de nuevo."
             ) from error
 
+    def usuario_autorizado(
+        usuario: Annotated[Usuario, Depends(usuario_actual)],
+        ctx: Annotated[Contexto, Depends(contexto)],
+    ) -> Usuario:
+        """El usuario de la sesión, si autorizó el tratamiento de datos en la versión vigente.
+
+        Lo exige también el front (`AgpeRoute`), pero la API no se fía de él (8.3): sin
+        autorización no se lee ni se liquida un archivo de energía.
+        """
+        try:
+            vigente = ctx.datos.consentimiento_vigente(usuario.id)
+        except ErrorAlmacen as error:
+            raise _base_caida(error, "No pudimos leer tus datos. Inténtalo de nuevo.") from error
+        if not vigente:
+            raise ErrorApi(
+                403,
+                "sin_consentimiento",
+                "Antes de continuar, autoriza el tratamiento de tus datos.",
+            )
+        return usuario
+
     def frontera_de(ctx: Contexto, usuario: Usuario) -> Frontera | None:
         try:
             return ctx.datos.frontera_de(usuario.id)
@@ -334,7 +355,7 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
 
     @app.post(f"{PREFIJO}/revisar")
     def revisar_archivo(
-        _usuario: Annotated[Usuario, Depends(usuario_actual)],
+        _usuario: Annotated[Usuario, Depends(usuario_autorizado)],
         ctx: Annotated[Contexto, Depends(contexto)],
         archivo: Annotated[UploadFile, File()],
     ) -> dict:
@@ -353,7 +374,7 @@ def crear_app(proveedor: Callable[[], Contexto] | None = None) -> FastAPI:
 
     @app.post(f"{PREFIJO}/liquidar")
     def liquidar_mes(
-        usuario: Annotated[Usuario, Depends(usuario_actual)],
+        usuario: Annotated[Usuario, Depends(usuario_autorizado)],
         ctx: Annotated[Contexto, Depends(contexto)],
         archivo: Annotated[UploadFile, File()],
         periodo: Annotated[str, Form()],

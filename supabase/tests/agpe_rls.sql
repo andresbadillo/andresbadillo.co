@@ -4,7 +4,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(34);
 
 -- Datos de prueba (como postgres). El trigger crea los perfiles.
 insert into auth.users (id, email, raw_app_meta_data) values
@@ -106,17 +106,11 @@ select throws_ok(
     values ('A-1', 'CMX', 'Comercializador X', 1, 5, false)$$,
   '23514', null, 'con precio libremente pactado no se registra'
 );
-select throws_ok(
-  $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, nivel_tension, capacidad_kw,
-      sin_precio_pactado)
-    values ('B-1', 'CMX', 'Comercializador X', 1, 5, true)$$,
-  '23505', null, 'la Cuenta/NIU es única por comercializador'
-);
 select lives_ok(
   $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, capacidad_kw,
       sin_precio_pactado)
-    values ('B-1', 'CMY', 'Comercializador Y', 5, true)$$,
-  'el mismo NIU con otro comercializador sí se registra (sin OR, activos ni nivel de tensión)'
+    values ('B-1', 'CMX', 'Comercializador X', 5, true)$$,
+  'la misma Cuenta/NIU con el mismo comercializador sí se registra (D-035; sin OR, activos ni nivel de tensión)'
 );
 select throws_ok(
   $$insert into agpe.fronteras (niu, comercializador_codigo, comercializador_nombre, nivel_tension, capacidad_kw,
@@ -125,8 +119,8 @@ select throws_ok(
   '23505', null, 'una sola frontera por cuenta'
 );
 select is(
-  (select operador_red is null and propiedad_activo is null and nivel_tension is null
-     from agpe.fronteras where niu = 'B-1' and comercializador_codigo = 'CMY'),
+  (select count(*) = 1 and bool_and(operador_red is null and propiedad_activo is null and nivel_tension is null)
+     from agpe.fronteras where niu = 'B-1' and comercializador_codigo = 'CMX'),
   true,
   'Ana ve su frontera, guardada sin OR, activos ni nivel de tensión'
 );

@@ -149,16 +149,13 @@ export class ErrorRegistro extends Error {
   }
 }
 
-/** Traduce el error de Postgres al registrar. 23505 = único violado. */
+/**
+ * Traduce el error de Postgres al registrar. 23505 = único violado: la única unicidad que queda es
+ * una Cuenta/NIU por cuenta (la Cuenta/NIU se puede repetir entre usuarios, D-035).
+ */
 export function errorDeRegistro(error: { code?: string; message?: string }): ErrorRegistro {
   if (error.code === "23505") {
-    if ((error.message ?? "").includes("usuario_id")) {
-      return new ErrorRegistro("Ya tienes una Cuenta/NIU registrada.");
-    }
-    return new ErrorRegistro(
-      "Esa Cuenta/NIU ya está registrada con esa empresa por otro usuario. Si es tuya, escríbeme.",
-      "niu",
-    );
+    return new ErrorRegistro("Ya tienes una Cuenta/NIU registrada.");
   }
   if (error.code === "23514") {
     return new ErrorRegistro("Algún dato no cumple las reglas. Revísalos e inténtalo de nuevo.");

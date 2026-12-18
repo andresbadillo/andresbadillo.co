@@ -113,19 +113,13 @@ describe("filtrarEmpresas", () => {
 });
 
 describe("errorDeRegistro", () => {
-  it("distingue la segunda frontera de la cuenta del NIU repetido", () => {
+  it("el único repetido posible es la segunda Cuenta/NIU de la cuenta (D-035)", () => {
     const cuenta = errorDeRegistro({
       code: "23505",
       message: 'duplicate key value violates unique constraint "fronteras_usuario_id_key"',
     });
     expect(cuenta.message).toMatch(/Ya tienes una Cuenta\/NIU/);
     expect(cuenta.campo).toBeUndefined();
-
-    const niu = errorDeRegistro({
-      code: "23505",
-      message: 'duplicate key value violates unique constraint "fronteras_comercializador_niu_key"',
-    });
-    expect(niu.campo).toBe("niu");
   });
 
   it("mensaje genérico para lo demás", () => {

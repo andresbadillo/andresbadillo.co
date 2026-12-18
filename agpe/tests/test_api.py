@@ -23,7 +23,7 @@ from agpe_api.autenticacion import (
     token_de_cabecera,
 )
 from agpe_api.correo import CORREOS_POR_DIA, CORREOS_POR_USUARIO, ErrorCorreo
-from agpe_api.datos import BaseAgpe, Frontera, fila_liquidacion
+from agpe_api.datos import POLITICA_VERSION, BaseAgpe, Frontera, fila_liquidacion
 from agpe_core import Periodo, generar_plantilla
 from agpe_core import plantilla as P
 from agpe_xm.almacen import ErrorAlmacen
@@ -198,7 +198,10 @@ class DatosFalsos:
         falla_guardar=False,
         recientes: list[datetime] | None = None,
         falla_conteo=False,
+        consentimiento: bool = True,
     ):
+        self.consentimiento = consentimiento
+        self.falla_consentimiento = False
         self.frontera = frontera
         self.falla = falla
         self.falla_guardar = falla_guardar
@@ -230,6 +233,11 @@ class DatosFalsos:
         if self.falla_conteo:
             raise ErrorAlmacen("caída")
         return self.recientes
+
+    def consentimiento_vigente(self, usuario_id):
+        if self.falla_consentimiento:
+            raise ErrorAlmacen("caída")
+        return self.consentimiento
 
     def frontera_de(self, usuario_id):
         self.consultas.append(usuario_id)
@@ -709,6 +717,55 @@ def test_revisar_sin_sesion_responde_401():
         "/api/agpe/revisar", files={"archivo": ("e.xlsx", b"x", "application/octet-stream")}
     )
     assert respuesta.status_code == 401
+
+
+# --- Consentimiento exigido por la API (8.3) ------------------------------------------------
+
+
+@pytest.mark.parametrize("ruta", ["revisar", "liquidar"])
+def test_sin_consentimiento_vigente_no_se_revisa_ni_se_liquida(ruta):
+    datos = DatosFalsos(frontera=FRONTERA, consentimiento=False)
+    c = cliente(datos)
+    respuesta = revisar(c, plantilla_llena()) if ruta == "revisar" else liquidar(c)
+    assert respuesta.status_code == 403
+    assert respuesta.json()["error"]["codigo"] == "sin_consentimiento"
+    assert datos.guardadas == []
+
+
+def test_consentimiento_con_la_base_caida_responde_503():
+    datos = DatosFalsos(frontera=FRONTERA)
+    datos.falla_consentimiento = True
+    assert revisar(cliente(datos), plantilla_llena()).status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("cuerpo", "vigente"),
+    [
+        (f'[{{"version_politica":"{POLITICA_VERSION}","aceptado":true}}]', True),
+        (f'[{{"version_politica":"{POLITICA_VERSION}","aceptado":false}}]', False),
+        ('[{"version_politica":"2026-12-17-provisional","aceptado":true}]', False),
+        ("[]", False),
+    ],
+)
+def test_consentimiento_vigente_lee_el_ultimo_del_usuario(cuerpo, vigente):
+    usuario_id = uuid4()
+    rest = RESTFalso((200, cuerpo.encode()))
+    assert BaseAgpe(URL, CLAVE, rest).consentimiento_vigente(usuario_id) is vigente
+    _, url, _ = rest.pedidos[0]
+    assert "/consentimientos?" in url
+    assert f"usuario_id=eq.{usuario_id}" in url
+    assert "tipo=eq.tratamiento_datos" in url
+    assert "order=registrado_en.desc%2Cid.desc" in url
+    assert "limit=1" in url
+
+
+def test_la_version_de_la_politica_es_la_misma_del_front():
+    from pathlib import Path
+
+    ts = (
+        Path(__file__).resolve().parents[2] / "src/features/liquidacionagpe/lib/consentimiento.ts"
+    ).read_text(encoding="utf-8")
+    assert f'export const POLITICA_VERSION = "{POLITICA_VERSION}";' in ts
 
 
 # --- PDF de una liquidación (6.1) -------------------------------------------------------------

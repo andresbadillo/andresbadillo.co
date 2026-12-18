@@ -37,6 +37,11 @@ COLUMNAS_FRONTERA = (
 )
 
 
+# Versión vigente de la política de datos. Debe ser la misma de
+# src/features/liquidacionagpe/lib/consentimiento.ts (una prueba lo comprueba).
+POLITICA_VERSION = "2026-12-18-provisional"
+
+
 COLUMNAS_LIQUIDACION = (
     "id,periodo,modo,imp,exp,exc1,exc2,cu,cvm,contrib_pct,ap_pct,energia_neta_cu,cobro_cvm,"
     "valor_exc2,ve,base_contrib_ap,contribucion,ap,total,provisional,preliminar,avisos,"
@@ -48,6 +53,7 @@ class Datos(Almacen, Protocol):
     """Lo que la API necesita de la base, además de los precios."""
 
     def frontera_de(self, usuario_id: UUID) -> Frontera | None: ...
+    def consentimiento_vigente(self, usuario_id: UUID) -> bool: ...
     def guardar_liquidacion(self, fila: dict) -> int: ...
     def liquidaciones_desde(self, usuario_id: UUID, desde: datetime) -> list[datetime]: ...
     def liquidacion_de(self, usuario_id: UUID, liquidacion_id: int) -> dict | None: ...
@@ -66,6 +72,24 @@ class BaseAgpe(SupabaseREST):
             return None
         fila = filas[0]
         return Frontera(**{**fila, "capacidad_kw": float(fila["capacidad_kw"])})
+
+    def consentimiento_vigente(self, usuario_id: UUID) -> bool:
+        """Si el último registro de tratamiento de datos del usuario lo acepta en la versión
+        vigente de la política (el mismo criterio que el front, 8.3)."""
+        filas = self._pedir(
+            "GET",
+            "consentimientos",
+            [
+                ("select", "version_politica,aceptado"),
+                ("usuario_id", f"eq.{usuario_id}"),
+                ("tipo", "eq.tratamiento_datos"),
+                ("order", "registrado_en.desc,id.desc"),
+                ("limit", "1"),
+            ],
+        )
+        return bool(
+            filas and filas[0]["aceptado"] and filas[0]["version_politica"] == POLITICA_VERSION
+        )
 
     def guardar_liquidacion(self, fila: dict) -> int:
         """Inserta la liquidación y devuelve su id."""

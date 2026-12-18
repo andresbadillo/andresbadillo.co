@@ -24,14 +24,14 @@ export function FocoAlNavegar() {
     let espera = 0;
     let enfocado: HTMLElement | null = null;
     // Sigue mirando un rato: si la página cambia su estado de carga por el contenido (otro
-    // `<h1>`), el foco se pierde con el título viejo y pasa al nuevo. Si la persona ya movió el
-    // foco a otra parte, no se toca.
+    // `<h1>`), el foco se pierde con el título viejo y pasa al nuevo. Solo se mueve si el foco
+    // no está en nada (el control que se pulsó desapareció): si la persona ya está usando un
+    // campo o una lista de la página nueva, no se le quita (8.3: cerraba el selector de mes).
     const intento = window.setInterval(() => {
       espera += PASO_MS;
       const titulo = document.querySelector<HTMLElement>("main h1");
-      const perdido = enfocado !== null && !enfocado.isConnected;
       const libre = document.activeElement === null || document.activeElement === document.body;
-      if (titulo && titulo !== enfocado && (enfocado === null || (perdido && libre))) {
+      if (titulo && titulo !== enfocado && libre) {
         if (!titulo.hasAttribute("tabindex")) titulo.setAttribute("tabindex", "-1");
         titulo.focus({ preventScroll: true });
         enfocado = titulo;
