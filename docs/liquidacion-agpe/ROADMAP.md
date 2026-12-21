@@ -4,11 +4,11 @@ Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña es
 
 **Estado actual:** las 8 fases están hechas y la rama está lista para el merge (8.4). Motor `agpe_core`, precios de XM bajo demanda (`agpe_xm`), login con código, Google y Microsoft con CAPTCHA, consentimiento, registro de la Cuenta/NIU, API FastAPI en Vercel (`agpe_api`), nueva liquidación, resultado, PDF por correo, Bre-B, metodología, política de datos, pruebas de punta a punta y revisión final de accesibilidad, rendimiento y seguridad. Las migraciones están aplicadas en el proyecto real. Lo que queda está en [Pendientes tras el merge](#pendientes-tras-el-merge).
 **Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
-**Última actualización:** 2026-12-18.
+**Última actualización:** 2026-12-21.
 
 ### Pendientes tras el merge
 
-- **Publicar la app de Google** (guía, bloque 14; D-033). Mientras siga en «Prueba», solo entran los usuarios de prueba.
+- **Publicar la app de Google** (guía, bloque 14; D-033). Mientras siga en «Prueba», solo entran los usuarios de prueba. El sitio ya está preparado: la landing enlaza la política de datos y el logo está en `public/liquidacionagpe/logo-120.png`. La verificación de la marca puede fallar por el callback en `supabase.co`; las salidas están en la guía.
 - **Lista manual de Google y Microsoft** ([checklist-e2e.md](checklist-e2e.md)) en producción: no se automatiza porque exige cuentas reales.
 - **Sitemap y enlace en la navegación** (sección 5): decidir si `/liquidacionagpe` y `/liquidacionagpe/metodologia` entran en `sitemap.xml` y si el header enlaza la herramienta.
 - **Accesibilidad del sitio** (sección 5, aplazado): logo del header, `a:hover` y borde de los campos de contacto en el tema claro.
