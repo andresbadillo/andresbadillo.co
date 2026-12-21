@@ -252,7 +252,7 @@ No borres el TXT `google-site-verification` del DNS (Vercel) ni cambies nombre, 
 **C. Audience → Publish app.**
 
 - [x] Publicar. Con solo `openid`, `email` y `profile` no hace falta la revisión de permisos.
-- [ ] Probar el ingreso completo con una cuenta de Google que no sea usuario de prueba (el 2026-12-21 se vio la pantalla de permisos; falta confirmar que termina de entrar).
+- [x] Probar el ingreso completo con otra cuenta de Google: entró y autorizó el tratamiento de datos el 2026-12-21.
 
 **D. Verificar la marca:**
 
@@ -260,7 +260,7 @@ No borres el TXT `google-site-verification` del DNS (Vercel) ni cambies nombre, 
 - [x] Verifica la marca en esa misma página. Google habla de 2 a 3 días hábiles; aquí se aprobó al momento.
 - [x] Pulsa **Publicar desarrollo de la marca** antes de 7 días. Sin esto, el nombre y el logo no se muestran.
 - [x] Pantalla de ingreso de Google: muestra «Liquidación AGPE» y el logo.
-- [ ] Correo de aviso de Google: falta comprobar qué nombre muestra.
+- [ ] Correo de aviso de Google («Has usado Iniciar sesión con Google…»): falta comprobar qué nombre muestra con una cuenta que entre por primera vez. No es la «Alerta de seguridad», que no nombra la app.
 
 **Si se repite y la rechazan:** el callback está en `supabase.co`, un dominio que no puedes verificar. Hay desarrolladores que reportan [verificaciones rechazadas por eso](https://discuss.google.dev/t/oauth-branding-verification-stuck-name-mismatch-due-to-supabase-callback-domain-no-trust-safety-email-received/389007). Si pasa, la app publicada sigue sirviendo (con el dominio de Supabase a la vista) y quedan dos salidas:
 

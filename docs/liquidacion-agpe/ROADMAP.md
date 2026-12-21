@@ -8,7 +8,7 @@ Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña es
 
 ### Pendientes tras el merge
 
-- **Google, dos comprobaciones** (guía, bloque 14): que una cuenta que no era de prueba termine de entrar, y si el correo de aviso de Google ya dice «Liquidación AGPE» o sigue mostrando el dominio de Supabase (D-033). La app ya está publicada y con la marca verificada.
+- **Correo de aviso de Google** (guía, bloque 14): comprobar, con una cuenta que entre por primera vez, si ya dice «Liquidación AGPE» o sigue mostrando el dominio de Supabase (D-033). La app ya está publicada, con la marca verificada y probada con otra cuenta.
 - **Lista manual de Google y Microsoft** ([checklist-e2e.md](checklist-e2e.md)) en producción: no se automatiza porque exige cuentas reales.
 - **Sitemap y enlace en la navegación** (sección 5): decidir si `/liquidacionagpe` y `/liquidacionagpe/metodologia` entran en `sitemap.xml` y si el header enlaza la herramienta.
 - **Accesibilidad del sitio** (sección 5, aplazado): logo del header, `a:hover` y borde de los campos de contacto en el tema claro.
