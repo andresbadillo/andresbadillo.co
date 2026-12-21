@@ -84,6 +84,14 @@ export function InicioPage() {
           </p>
         </div>
       </div>
+
+      <p className={`${estilos.nota} ${estilos.seccion}`}>
+        Para usarla necesitas una cuenta. Qué datos se guardan y para qué está en la{" "}
+        <Link className={estilos.enlace} to={RUTAS.politica}>
+          política de tratamiento de datos
+        </Link>
+        .
+      </p>
     </section>
   );
 }

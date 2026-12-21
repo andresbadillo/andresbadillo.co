@@ -121,7 +121,7 @@ En [Google Cloud Console](https://console.cloud.google.com/), con tu cuenta pers
   - nombre de la app: `Liquidación AGPE`;
   - correo de soporte: el tuyo;
   - dominio autorizado: `andresbadillo.co`;
-  - página principal y política de privacidad: **vacías por ahora**. Esas páginas aún no existen; se llenan en 2.5 con `https://andresbadillo.co/liquidacionagpe` y `https://andresbadillo.co/liquidacionagpe/politica-datos`;
+  - página principal y política de privacidad: **vacías por ahora**; se llenan en el bloque 14;
   - condiciones del servicio: vacío.
 
   Sin logo por ahora: subir un logo obliga a la verificación de marca, que tarda días.
@@ -230,11 +230,35 @@ Solo después de comprobar el bloque 12.
 
 Una cuenta nueva no tiene permisos sobre la web: el admin depende de `app_metadata.role = 'admin'`, que un usuario no puede modificar, y las políticas RLS solo le dejan ver lo suyo en el esquema `agpe`.
 
-## 14. Google: publicar la app (después del merge)
+## 14. Google: publicar la app y verificar la marca
 
-Google exige que la página principal y la política estén en línea en el dominio verificado. Mientras tanto, solo tú (usuario de prueba) puedes entrar con Google.
+Hoy la app está en **Prueba**: solo entran los usuarios de prueba y Google muestra `mudrtbopkpmvpzruvdip.supabase.co`. Son dos cosas distintas: **publicar** abre el ingreso a cualquier cuenta; **verificar la marca** hace que Google muestre el nombre y el logo.
 
-Cuando `andresbadillo.co/liquidacionagpe/politica-datos` esté en producción, en **Google Auth Platform**:
+**A. Verificar el dominio** en [Google Search Console](https://search.google.com/search-console), con la misma cuenta dueña del proyecto de Google Cloud:
 
-- [ ] **Branding**: página principal `https://andresbadillo.co/liquidacionagpe/ingresar`; política de privacidad `https://andresbadillo.co/liquidacionagpe/politica-datos`. Guardar.
-- [ ] **Audience → Publish app**. Con solo `email`, `profile` y `openid` (permisos no sensibles) no hace falta la revisión completa de Google. Si te pide verificar la marca (nombre y logo), sigue el asistente y avísame.
+- [ ] **Agregar propiedad → Dominio** → `andresbadillo.co`.
+- [ ] Copia el registro **TXT** en el DNS del dominio, sin borrar los que ya existen (SPF, DKIM y DMARC de Resend), y pulsa **Verificar**. Deja el registro puesto.
+
+**B. Google Auth Platform → Branding:**
+
+- [ ] Nombre: `Liquidación AGPE`; correo de soporte y de contacto: el tuyo.
+- [ ] Página principal: `https://andresbadillo.co/liquidacionagpe`. No uses `/ingresar`: Google no acepta una página que solo sea de ingreso.
+- [ ] Política de privacidad: `https://andresbadillo.co/liquidacionagpe/politica-datos`.
+- [ ] Dominio autorizado: `andresbadillo.co`. Si aparece también el de Supabase, no lo borres: sale del callback.
+- [ ] Guardar, **sin logo todavía**.
+
+**C. Audience → Publish app.**
+
+- [ ] Publicar. Con solo `openid`, `email` y `profile` no hace falta la revisión de permisos.
+- [ ] Probar el ingreso con una cuenta de Google que no sea usuario de prueba.
+
+**D. Verificar la marca:**
+
+- [ ] En **Branding**, sube el logo `public/liquidacionagpe/logo-120.png` (120 × 120 px).
+- [ ] Envía la verificación de marca. Suele tardar de 2 a 3 días hábiles y mientras tanto no se puede editar el branding.
+- [ ] Al aprobarse, revisa qué nombre muestran la pantalla de Google y su correo de aviso, y anótalo en el ROADMAP (D-033).
+
+**Riesgo:** el callback está en `supabase.co`, un dominio que no puedes verificar. Hay desarrolladores que reportan [verificaciones rechazadas por eso](https://discuss.google.dev/t/oauth-branding-verification-stuck-name-mismatch-due-to-supabase-callback-domain-no-trust-safety-email-received/389007). Si pasa, la app publicada sigue sirviendo (con el dominio de Supabase a la vista) y quedan dos salidas:
+
+1. **Ingresar con el botón de Google en la propia página** (Google Identity Services y `signInWithIdToken` de Supabase): gratis, sin callback en `supabase.co`. Exige cambiar el ingreso y la CSP.
+2. **Dominio propio de Supabase** (`auth.andresbadillo.co`): complemento de pago, sobre un plan de pago.
