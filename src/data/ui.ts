@@ -1,6 +1,7 @@
 const es = {
   navHome: "Inicio",
   navPortfolio: "Portafolio",
+  navAgpe: "Liquidación AGPE",
   navBlog: "Blog",
   navAbout: "Sobre mí",
   navContact: "Contacto",
@@ -145,6 +146,7 @@ const es = {
 const en: { [K in keyof typeof es]: string } = {
   navHome: "Home",
   navPortfolio: "Portfolio",
+  navAgpe: "Liquidación AGPE",
   navBlog: "Blog",
   navAbout: "About",
   navContact: "Contact",

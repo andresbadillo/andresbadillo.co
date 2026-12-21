@@ -10,7 +10,6 @@ Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña es
 
 - **Correo de aviso de Google** (guía, bloque 14): comprobar, con una cuenta que entre por primera vez, si ya dice «Liquidación AGPE» o sigue mostrando el dominio de Supabase (D-033). La app ya está publicada, con la marca verificada y probada con otra cuenta.
 - **Lista manual de Google y Microsoft** ([checklist-e2e.md](checklist-e2e.md)) en producción: no se automatiza porque exige cuentas reales.
-- **Sitemap y enlace en la navegación** (sección 5): decidir si `/liquidacionagpe` y `/liquidacionagpe/metodologia` entran en `sitemap.xml` y si el header enlaza la herramienta.
 - **Accesibilidad del sitio** (sección 5, aplazado): logo del header, `a:hover` y borde de los campos de contacto en el tema claro.
 - **Revisión legal** de la política de datos (hoy `2026-12-18-provisional`).
 - Preguntas abiertas que no bloquean: P-7, P-10 y P-11 (sección 7).
@@ -447,7 +446,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | `vite.config.ts` | Proxy de desarrollo `/api/agpe` → `127.0.0.1:8077` (o `AGPE_API_PUERTO`); no afecta el build ni producción (aprobado por Andrés) | hecho (inicio de la Fase 5) |
 | `.github/workflows/` | `agpe-python.yml`: en cada push o PR que toque `agpe/`, `api/agpe.py`, `requirements.txt` o `.python-version`, corre `uv sync --locked`, ruff (lint y formato) y pytest, sin red ni secretos. Ya no hay cron de XM (D-023) | hecho (cierre de la Fase 4) |
 | `.env.example` | Variables nuevas (ver abajo) | cada fase |
-| `scripts/generate-sitemap.mjs`, navegación | Añadir `/liquidacionagpe` (y la metodología) al sitemap y quizá un enlace en el header | pendiente: decide Andrés tras el merge |
+| `scripts/generate-sitemap.mjs`, navegación | Hecho el 2026-12-21 (aprobado por Andrés): `/liquidacionagpe` y `/liquidacionagpe/metodologia` en el sitemap, y «Liquidación AGPE» en el menú, después de Portafolio. Entre 768 y 960px el menú va más compacto para que quepan los seis enlaces | hecho |
 | Supabase (proyecto de la web) | Esquema `agpe` (hecho, 2.2), esquema expuesto en la Data API (2.4), registro público con CAPTCHA (2.5), `supabase/config.toml` y README (hecho) | 2.2–2.5 |
 | Google Cloud / Microsoft Entra | Cliente OAuth y registro de app (gratuitos) | 2.4 |
 | Resend | Verificar dominio y SMTP de Auth | 2.4 |
