@@ -232,33 +232,37 @@ Una cuenta nueva no tiene permisos sobre la web: el admin depende de `app_metada
 
 ## 14. Google: publicar la app y verificar la marca
 
-Hoy la app está en **Prueba**: solo entran los usuarios de prueba y Google muestra `mudrtbopkpmvpzruvdip.supabase.co`. Son dos cosas distintas: **publicar** abre el ingreso a cualquier cuenta; **verificar la marca** hace que Google muestre el nombre y el logo.
+**Hecho el 2026-12-21.** La app está en producción y Google muestra «Liquidación AGPE» con el logo. Se deja el paso a paso por si hay que repetirlo. Son dos cosas distintas: **publicar** abre el ingreso a cualquier cuenta; **verificar la marca** hace que Google muestre el nombre y el logo.
+
+No borres el TXT `google-site-verification` del DNS (Vercel) ni cambies nombre, logo o enlaces sin necesidad: puede exigir otra verificación.
 
 **A. Verificar el dominio** en [Google Search Console](https://search.google.com/search-console), con la misma cuenta dueña del proyecto de Google Cloud:
 
-- [ ] **Agregar propiedad → Dominio** → `andresbadillo.co`.
-- [ ] Copia el registro **TXT** en el DNS del dominio, sin borrar los que ya existen (SPF, DKIM y DMARC de Resend), y pulsa **Verificar**. Deja el registro puesto.
+- [x] **Agregar propiedad → Dominio** → `andresbadillo.co`.
+- [x] Copia el registro **TXT** en el DNS del dominio (Vercel → Domains de la cuenta, no del proyecto → `andresbadillo.co` → DNS Records), sin borrar los que ya existen (SPF, DKIM y DMARC de Resend), y pulsa **Verificar**. Deja el registro puesto.
 
 **B. Google Auth Platform → Branding:**
 
-- [ ] Nombre: `Liquidación AGPE`; correo de soporte y de contacto: el tuyo.
-- [ ] Página principal: `https://andresbadillo.co/liquidacionagpe`. No uses `/ingresar`: Google no acepta una página que solo sea de ingreso.
-- [ ] Política de privacidad: `https://andresbadillo.co/liquidacionagpe/politica-datos`.
-- [ ] Dominio autorizado: `andresbadillo.co`. Si aparece también el de Supabase, no lo borres: sale del callback.
-- [ ] Guardar, **sin logo todavía**.
+- [x] Nombre: `Liquidación AGPE`; correo de soporte y de contacto: el tuyo.
+- [x] Página principal: `https://andresbadillo.co/liquidacionagpe`. No uses `/ingresar`: Google no acepta una página que solo sea de ingreso.
+- [x] Política de privacidad: `https://andresbadillo.co/liquidacionagpe/politica-datos`.
+- [x] Dominio autorizado: `andresbadillo.co`. Si aparece también el de Supabase, no lo borres: sale del callback.
+- [x] Guardar, **sin logo todavía**.
 
 **C. Audience → Publish app.**
 
-- [ ] Publicar. Con solo `openid`, `email` y `profile` no hace falta la revisión de permisos.
-- [ ] Probar el ingreso con una cuenta de Google que no sea usuario de prueba.
+- [x] Publicar. Con solo `openid`, `email` y `profile` no hace falta la revisión de permisos.
+- [ ] Probar el ingreso completo con una cuenta de Google que no sea usuario de prueba (el 2026-12-21 se vio la pantalla de permisos; falta confirmar que termina de entrar).
 
 **D. Verificar la marca:**
 
-- [ ] En **Branding**, sube el logo `public/liquidacionagpe/logo-120.png` (120 × 120 px).
-- [ ] Envía la verificación de marca. Suele tardar de 2 a 3 días hábiles y mientras tanto no se puede editar el branding.
-- [ ] Al aprobarse, revisa qué nombre muestran la pantalla de Google y su correo de aviso, y anótalo en el ROADMAP (D-033).
+- [x] En **Branding**, sube el logo `public/liquidacionagpe/logo-120.png` (120 × 120 px).
+- [x] Verifica la marca en esa misma página. Google habla de 2 a 3 días hábiles; aquí se aprobó al momento.
+- [x] Pulsa **Publicar desarrollo de la marca** antes de 7 días. Sin esto, el nombre y el logo no se muestran.
+- [x] Pantalla de ingreso de Google: muestra «Liquidación AGPE» y el logo.
+- [ ] Correo de aviso de Google: falta comprobar qué nombre muestra.
 
-**Riesgo:** el callback está en `supabase.co`, un dominio que no puedes verificar. Hay desarrolladores que reportan [verificaciones rechazadas por eso](https://discuss.google.dev/t/oauth-branding-verification-stuck-name-mismatch-due-to-supabase-callback-domain-no-trust-safety-email-received/389007). Si pasa, la app publicada sigue sirviendo (con el dominio de Supabase a la vista) y quedan dos salidas:
+**Si se repite y la rechazan:** el callback está en `supabase.co`, un dominio que no puedes verificar. Hay desarrolladores que reportan [verificaciones rechazadas por eso](https://discuss.google.dev/t/oauth-branding-verification-stuck-name-mismatch-due-to-supabase-callback-domain-no-trust-safety-email-received/389007). Si pasa, la app publicada sigue sirviendo (con el dominio de Supabase a la vista) y quedan dos salidas:
 
 1. **Ingresar con el botón de Google en la propia página** (Google Identity Services y `signInWithIdToken` de Supabase): gratis, sin callback en `supabase.co`. Exige cambiar el ingreso y la CSP.
 2. **Dominio propio de Supabase** (`auth.andresbadillo.co`): complemento de pago, sobre un plan de pago.
