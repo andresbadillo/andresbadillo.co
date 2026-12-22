@@ -45,6 +45,38 @@
 .themeSlot {
   display: flex;
   align-items: center;
+  gap: var(--space-4);
+}
+
+/* La herramienta del sitio: botón aparte. Se dibuja dos veces (junto al tema y al final del menú
+   móvil) y solo una está visible en cada ancho. */
+.toolButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toolButton:hover,
+.toolButton:focus-visible {
+  color: var(--on-accent);
+  filter: brightness(1.06);
+}
+
+.toolIcon {
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.toolMobile {
+  display: none;
 }
 
 .actions {
@@ -88,7 +120,7 @@
   gap: var(--space-4);
 }
 
-/* Entre el menú móvil y 960px los seis enlaces no caben con el espaciado normal. */
+/* Entre el menú móvil y 960px los enlaces y el botón no caben con el espaciado normal. */
 @media (min-width: 768px) and (max-width: 960px) {
   .nav {
     gap: var(--space-3);
@@ -98,6 +130,19 @@
     font-size: 0.8rem;
     letter-spacing: 0.06em;
     white-space: nowrap;
+  }
+
+  .themeSlot {
+    gap: var(--space-3);
+  }
+
+  .toolButton {
+    padding-inline: 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .toolIcon {
+    display: none;
   }
 }
 
@@ -275,12 +320,25 @@
     padding: var(--space-1) 0;
   }
 
+  .toolDesktop {
+    display: none;
+  }
+
+  .toolMobile {
+    display: inline-flex;
+    margin-top: var(--space-3);
+    padding: 0.62rem 1.4rem;
+    font-size: 1rem;
+  }
+
+  .nav:not(.open) .toolMobile,
   .nav:not(.open) .navLink {
     opacity: 0;
     transform: translateY(0.65rem);
     animation: none;
   }
 
+  .nav.open .toolMobile,
   .nav.open .navLink {
     animation: navItemIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
     animation-delay: calc(var(--nav-panel-duration) + var(--nav-stagger, 0) * var(--nav-stagger-step));
@@ -307,6 +365,7 @@
     transition-duration: 0.01s;
   }
 
+  .nav.open .toolMobile,
   .nav.open .navLink {
     animation: none;
     opacity: 1;

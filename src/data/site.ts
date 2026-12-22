@@ -9,11 +9,13 @@ export const siteOgImage = `${siteUrl}/og-image.png`;
 export const navItems = [
   { to: "/" },
   { to: "/portfolio" },
-  { to: "/liquidacionagpe" },
   { to: "/blog" },
   { to: "/about" },
   { to: "/contact" },
 ] as const;
+
+/** Herramienta del sitio: botón aparte en el header, no un enlace más del menú. */
+export const toolPath = "/liquidacionagpe";
 
 export const socialLinks = [
   { label: "GitHub", href: "https://github.com/andresbadillo" },
