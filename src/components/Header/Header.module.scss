@@ -54,7 +54,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.4rem 0.9rem;
+  padding: 0.4rem 0.6rem;
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--on-accent);
@@ -73,6 +73,13 @@
   flex-shrink: 0;
   width: 1.15rem;
   height: 1.15rem;
+}
+
+/* Misma altura que el carril de ThemeToggle, que va al lado. */
+.toolDesktop {
+  box-sizing: border-box;
+  height: 1.75rem;
+  padding-block: 0;
 }
 
 .toolMobile {
