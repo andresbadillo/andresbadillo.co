@@ -142,6 +142,61 @@
   cursor: pointer;
 }
 
+/* Casilla de autorización con el aviso de privacidad debajo. */
+.autorizacion {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 42rem;
+}
+
+.exito.confirmada {
+  margin-bottom: var(--space-4);
+}
+
+/* Modal nativo (<dialog>): «¿Eliminar tu cuenta?», en el panel y en la autorización. */
+.modal {
+  width: min(34rem, 100vw - 2 * var(--space-4));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+}
+
+/* En pantallas táctiles la página de atrás no se desplaza. Con ratón se deja: quitar la barra
+ * correría el contenido de lado. */
+@media (hover: none) {
+  :global(html):has(.modal[open]) {
+    overflow: hidden;
+  }
+}
+
+.modalContenido {
+  display: grid;
+  gap: var(--space-3);
+  padding: clamp(var(--space-4), 5vw, var(--space-6));
+  /* Un correo largo se parte en vez de salirse. */
+  overflow-wrap: anywhere;
+
+  h2:focus {
+    outline: none;
+  }
+
+  h2,
+  p {
+    margin: 0;
+  }
+}
+
 .bloque {
   margin-top: var(--space-4);
 }
@@ -631,6 +686,34 @@
 .botonSecundario:hover {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* Acción que no se puede deshacer: el mismo rojo de «Eliminar» en el admin. */
+.botonPeligro {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  font-weight: 600;
+  background: var(--danger);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 0.62rem 1.3rem;
+  color: var(--on-danger);
+  cursor: pointer;
+}
+
+.botonPeligro:hover {
+  filter: brightness(1.1);
+}
+
+.botonPeligro:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.botonPeligro:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* Igual que .botonSecundario, en el color del texto: acciones que no son la principal. */

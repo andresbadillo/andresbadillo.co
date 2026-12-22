@@ -16,13 +16,15 @@ import estilos from "../estilos/Agpe.module.scss";
 interface Props {
   usuario: User;
   alSalir: () => void;
+  /** Pide la confirmación de «Eliminar mi cuenta». */
+  alEliminar: () => void;
 }
 
 /**
  * Saludo del panel: foto (o iniciales) y «Hola, <nombre>». Si el proveedor no dio nombre (código
  * por correo), se le pide y se guarda en su perfil.
  */
-export function SaludoPanel({ usuario, alSalir }: Props) {
+export function SaludoPanel({ usuario, alSalir, alEliminar }: Props) {
   const [guardado, setGuardado] = useState<string | null | "cargando">("cargando");
   const [editando, setEditando] = useState(false);
   const [borrador, setBorrador] = useState("");
@@ -88,6 +90,10 @@ export function SaludoPanel({ usuario, alSalir }: Props) {
             </button>
           </>
         ) : null}
+        {" · "}
+        <button className={estilos.enlace} type="button" onClick={alEliminar}>
+          Eliminar mi cuenta
+        </button>
       </p>
 
       {pedirNombre ? (

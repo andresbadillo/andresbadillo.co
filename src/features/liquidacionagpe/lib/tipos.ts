@@ -4,6 +4,7 @@
  * Fuente: supabase/migrations/20261217165849_agpe_schema.sql.
  */
 
+/** `novedades` ya no se pide (D-036); queda en los registros anteriores. */
 export type TipoConsentimiento = "tratamiento_datos" | "novedades";
 
 /** Dueño de los activos de conexión. Opcional y ya no se pide en el registro (D-029). */
@@ -118,7 +119,10 @@ export interface AgpeDatabase {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      /** Elimina la cuenta de la sesión (D-036). */
+      eliminar_mi_cuenta: { Args: never; Returns: undefined };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

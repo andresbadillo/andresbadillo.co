@@ -4,12 +4,11 @@ import { siteUrl } from "@/data/site";
 import { useLocale } from "@/i18n/LocaleProvider";
 import styles from "./PrivacyPolicyPage.module.scss";
 
-/** Responsable del tratamiento (Decreto 1377 de 2013, art. 13): nombre, domicilio, correo y teléfono. */
+/** Responsable del tratamiento (Decreto 1377 de 2013, art. 13): nombre, domicilio y correo. Sin teléfono, por decisión de Andrés. */
 const RESPONSIBLE = {
   name: "Raúl Andrés Badillo Jaimes",
   city: "Bucaramanga",
   email: "r.andres.badillo@gmail.com",
-  phone: "+57 301 632 0701",
 };
 
 const EFFECTIVE_DATE = { es: "21 de octubre de 2026", en: "October 21, 2026" };
@@ -32,7 +31,6 @@ export function PrivacyPolicyPage() {
         <li>Nombre: {RESPONSIBLE.name}</li>
         <li>Domicilio: {RESPONSIBLE.city}, Colombia</li>
         <li>Correo: {RESPONSIBLE.email}</li>
-        <li>Teléfono: {RESPONSIBLE.phone}</li>
         <li>Sitio web: {siteUrl}</li>
       </ul>
 

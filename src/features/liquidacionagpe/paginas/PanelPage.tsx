@@ -1,6 +1,7 @@
 import { Seo } from "@/components/Seo/Seo";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { EliminarCuenta } from "../componentes/EliminarCuenta";
 import { SaludoPanel } from "../componentes/SaludoPanel";
 import { TablaHistorial } from "../componentes/TablaHistorial";
 import { TarjetaFrontera } from "../componentes/TarjetaFrontera";
@@ -19,6 +20,7 @@ type Historial = LiquidacionResumen[] | "cargando" | "error";
  */
 export function PanelPage() {
   const { sesion, frontera, salir } = useSesionAgpe();
+  const [eliminando, setEliminando] = useState(false);
   const [historial, setHistorial] = useState<Historial>("cargando");
 
   const cargarHistorial = useCallback(() => {
@@ -39,7 +41,16 @@ export function PanelPage() {
       <Seo title="Panel — Liquidación AGPE" description="Tu panel de liquidación AGPE." noindex />
       <div className={estilos.cabeceraPanel}>
         <div className={estilos.introPanel}>
-          {sesion ? <SaludoPanel usuario={sesion.user} alSalir={() => void salir()} /> : null}
+          {sesion ? (
+            <SaludoPanel
+              usuario={sesion.user}
+              alSalir={() => void salir()}
+              alEliminar={() => setEliminando(true)}
+            />
+          ) : null}
+          {eliminando ? (
+            <EliminarCuenta correo={sesion?.user.email} alCerrar={() => setEliminando(false)} />
+          ) : null}
         </div>
 
         {frontera ? (

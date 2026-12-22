@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Seo } from "@/components/Seo/Seo";
 import { TablaDesglose } from "../componentes/TablaDesglose";
 import { EJEMPLO } from "../lib/ejemplo";
@@ -14,6 +14,9 @@ import estilos from "../estilos/Agpe.module.scss";
  */
 export function InicioPage() {
   const { sesion } = useSesionAgpe();
+  const cuentaEliminada = Boolean(
+    (useLocation().state as { cuentaEliminada?: boolean } | null)?.cuentaEliminada,
+  );
   const accion = sesion ? "Ir a mi panel" : "Liquidar mi energía";
 
   return (
@@ -24,6 +27,11 @@ export function InicioPage() {
         image={compartir.imagen}
       />
 
+      {cuentaEliminada ? (
+        <p className={`${estilos.exito} ${estilos.confirmada}`} role="status">
+          Tu cuenta se eliminó.
+        </p>
+      ) : null}
       <p className={estilos.eyebrow}>Liquidación AGPE</p>
       <h1 className={estilos.titulo}>Calcula la liquidación de tus excedentes de energía</h1>
       <p className={estilos.subtitulo}>
