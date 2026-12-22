@@ -29,7 +29,9 @@ El archivo de energía (`e2e/liquidacionagpe/fixtures/energia-2026-11.xlsx`) se 
 
 ## Lista manual: Google y Microsoft
 
-No se automatizan porque necesitan cuentas reales. Se revisan en la vista previa de Vercel (o en producción después del merge), con una cuenta que no haya usado la herramienta y otra que ya la haya usado.
+No se automatizan porque necesitan cuentas reales. Se revisan en la vista previa de Vercel (o en producción después del merge), con una cuenta que no haya usado la herramienta y otra que ya la haya usado. Las casillas quedan sin marcar para volver a usar la lista tras un cambio en el ingreso.
+
+Última prueba: 2026-12-21, en producción. Andrés ingresó con Google y con Microsoft sin problemas, con la autorización previa (D-036).
 
 ### Google
 

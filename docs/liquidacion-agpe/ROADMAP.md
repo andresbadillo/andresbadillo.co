@@ -2,14 +2,29 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** las 8 fases están hechas y la rama está lista para el merge (8.4). Motor `agpe_core`, precios de XM bajo demanda (`agpe_xm`), login con código, Google y Microsoft con CAPTCHA, consentimiento, registro de la Cuenta/NIU, API FastAPI en Vercel (`agpe_api`), nueva liquidación, resultado, PDF por correo, Bre-B, metodología, política de datos, pruebas de punta a punta y revisión final de accesibilidad, rendimiento y seguridad. Las migraciones están aplicadas en el proyecto real. Lo que queda está en [Pendientes tras el merge](#pendientes-tras-el-merge).
-**Rama:** `feature/liquidacion-agpe` (el merge a `master` lo hace Andrés).
+**Estado actual:** en producción en [andresbadillo.co/liquidacionagpe](https://andresbadillo.co/liquidacionagpe) desde el 2026-12-18, con las 8 fases hechas. Motor `agpe_core`, precios de XM bajo demanda (`agpe_xm`), login con código, Google y Microsoft con CAPTCHA, autorización de datos antes de ingresar, registro de la Cuenta/NIU, API FastAPI en Vercel (`agpe_api`), nueva liquidación, resultado, PDF por correo, Bre-B, metodología, política de datos (`2026-12-21`), eliminar la cuenta, limpieza diaria, pruebas de punta a punta y revisión final de accesibilidad, rendimiento y seguridad. Las migraciones están aplicadas en el proyecto real. Lo que queda está en [Pendientes](#pendientes).
+**Ramas:** una corta por cambio, desde `master`, con PR (el merge lo hace Andrés).
 **Última actualización:** 2026-12-21.
 
-### Pendientes tras el merge
+### Después del primer merge
+
+| PR | Qué |
+|---|---|
+| 3 | La herramienta en producción |
+| 4 | El reenvío por correo ya no falla con 411 en Vercel |
+| 5 y 6 | Landing con política de datos, logo, app de Google publicada y marca verificada (D-033) |
+| 7 y 8 | Herramienta en el sitemap y como botón aparte en el header |
+| 9 | Título, descripción e imagen propios al compartir |
+| 10 y 11 | Accesibilidad del sitio en el tema claro |
+| 12 | Autorización antes de ingresar, eliminar la cuenta, plazos de conservación y política `2026-12-21` (D-036) |
+
+El ingreso con Google y con Microsoft funciona en producción con la autorización previa (probado por Andrés el 2026-12-21).
+
+### Pendientes
+
+Nada bloquea el uso.
 
 - **Correo de aviso de Google** (guía, bloque 14): comprobar, con una cuenta que entre por primera vez, si ya dice «Liquidación AGPE» o sigue mostrando el dominio de Supabase (D-033). La app ya está publicada, con la marca verificada y probada con otra cuenta.
-- **Lista manual de Google y Microsoft** ([checklist-e2e.md](checklist-e2e.md)) en producción: no se automatiza porque exige cuentas reales.
 - **Vercel**: preguntar a soporte si el plan Hobby sirve para la herramienta (su acuerdo de tratamiento de datos solo cubre Pro y Enterprise, y Hobby es para uso personal o no comercial; la herramienta recibe aportes voluntarios).
 - Preguntas abiertas que no bloquean: P-7, P-10 y P-11 (sección 7).
 
@@ -18,12 +33,12 @@ Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña es
 ## Cómo retomar (para cualquier agente)
 
 1. Lee este archivo completo, luego `DESIGN.md` (sistema de diseño) y `README.md`.
-2. Mira `git log --oneline feature/liquidacion-agpe` y busca en las tablas de fases la primera subfase que no esté `hecho`.
+2. Mira [Pendientes](#pendientes) y `git log --oneline master`. Las fases de la sección 4 están hechas y quedan como registro.
 3. Reglas obligatorias:
-   - Trabaja solo en `feature/liquidacion-agpe`. Nunca hagas merge a `master`.
-   - **Los commits y el push los hace Andrés.** El agente no ejecuta `git commit` ni `git push`: al cerrar cada subfase entrega los comandos y el mensaje sugerido.
-   - Un commit por subfase, en español, estilo Conventional Commits: `feat(agpe): …`, `fix(agpe): …`, `test(agpe): …`, `docs(agpe): …`. Actualiza este archivo en el mismo commit.
-   - Push de la rama al cerrar cada fase.
+   - Crea una rama corta desde `master` al día (`feature/agpe-…`, `fix/agpe-…`, `docs/agpe-…`). Nunca hagas merge a `master`.
+   - **Los commits y el push los hace Andrés.** El agente no ejecuta `git commit` ni `git push`: al terminar un cambio entrega los comandos y el mensaje sugerido. Abre el PR cuando Andrés confirme el push.
+   - Commits en español, estilo Conventional Commits: `feat(agpe): …`, `fix(agpe): …`, `test(agpe): …`, `docs(agpe): …`. Actualiza este archivo en el mismo commit.
+   - Las migraciones se muestran antes de aplicarlas en el proyecto real, y se aplican antes del merge si el código las necesita. El archivo lleva la versión que registra Supabase.
    - Mantén abierto el localhost (`npm run dev`, configuración `dev` de `.claude/launch.json`) para revisar los cambios.
    - Pregunta antes de: crear o pagar servicios externos, crear infraestructura, cambiar el sistema de diseño o tocar algo fuera de `/liquidacionagpe` y sus archivos de soporte (ver [Cambios fuera del alcance](#cambios-fuera-de-liquidacionagpe-que-necesitan-aprobación)).
    - Secretos solo en `.env.local` (ignorado por git). `.env.example` se mantiene al día.
@@ -430,7 +445,7 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | 8.1 | Accesibilidad (WCAG 2.1 AA) y móvil. Hecho: revisión con axe-core (dependencia de desarrollo) dentro de `npm run e2e` (`e2e/liquidacionagpe/accesibilidad.ts`): las 11 pantallas del recorrido, del `<main>`, en tema oscuro, claro y en 375 px, más que ninguna se desborde de lado en el celular. Corregido: texto y borde de `.botonSecundario` en `--accent-text` (el naranja de marca daba 3,3:1 en el tema claro); el enlace del mes del historial ya no cambia a `--accent` al pasar el ratón (3,6:1) y su nombre accesible empieza por el texto visible («11-2026: ver la liquidación de…», WCAG 2.5.3); en el tema claro los campos llevan un borde de `--muted` (el blanco sobre el gris daba 1,1:1, WCAG 1.4.11); la tabla del historial y las fórmulas de la metodología se pueden enfocar y desplazar con el teclado; el buscador de empresas anuncia cuántas coinciden (WCAG 4.1.3); al pasar de una página de la herramienta a otra el foco va al `<h1>` (`FocoAlNavegar`, también cuando el título cambia tras la carga); el botón del archivo se ve inactivo mientras se revisa o liquida. Ya estaban bien: `lang="es"`, títulos por página, etiquetas y errores enlazados con `aria-describedby`, `autocomplete` de correo, nombre y código, combobox con teclado, `prefers-reduced-motion` y el foco visible global. **Fuera de la herramienta (sitio, sin tocar; pendientes en la sección 5):** el logo del encabezado tiene un nombre accesible («Ir al inicio») que no incluye su texto visible; `a:hover` global usa `--accent` (3,3:1 en el tema claro); los campos del formulario de contacto no tienen borde en el tema claro. 3 pruebas nuevas | hecho |
 | 8.2 | Rendimiento (tamaño del chunk, arranque en frío). Hecho, medido en local: el chunk de la herramienta era solo código propio, 79 kB (24,8 kB gzip), sin librerías (Supabase y React vienen en el bundle del sitio). Ahora cada página va en su propio chunk (`React.lazy` en `LiquidacionAgpe.tsx`, con un `Suspense` que deja el espacio de la página) salvo la landing: el chunk de entrada baja a 17,5 kB (6,7 kB gzip) y cada página pesa de 0,8 a 3,8 kB gzip. API: importarla tardaba ≈ 4,5 s en local y fpdf2 (con pillow y fonttools) era ≈ 1,8 s; ahora se importa solo al generar un PDF (`_clase_documento` en `agpe_api.pdf`), y el arranque baja a ≈ 2,5 s (lo que queda: FastAPI ≈ 1,2 s y el motor con pandas y openpyxl ≈ 1,1 s, que usan la plantilla, la revisión y la liquidación). Además, el panel y `/nueva` despiertan la API con `GET /salud` al abrirse (`precalentarApi`, como mucho cada 5 min, sin sesión ni espera), así el arranque en frío pasa mientras la persona lee y no al descargar la plantilla o subir el archivo. Medido en el preview del commit `5877c64` (2026-12-18, IAD1, desde el navegador con la sesión de Vercel porque el preview está protegido): primera petición a `/salud` tras el despliegue ≈ 4,0 s (antes ≈ 4,8 s; una sola muestra, incluye la red) y 150–220 ms en caliente; la landing solo baja el chunk de entrada (7,3 kB transferidos) y la metodología el suyo (3,9 kB). Fuera de la herramienta (sin tocar): el bundle principal del sitio pesa 558 kB (166 kB gzip), con supabase-js completo (auth, storage, realtime, postgrest). 3 pruebas nuevas | hecho |
 | 8.3 | Seguridad: RLS, validación de archivos, límites de tamaño y de peticiones, CSP, secretos. Hecho: revisión de la rama contra `master` sin vulnerabilidades. JWT con algoritmos fijos (ES256/RS256), `aud`, `iss`, `exp`, `sub` y `role`; toda consulta con la clave secreta filtra por el usuario del JWT (PDF y reenvío de otro: 404); URLs de PostgREST con `urlencode` y solo valores del servidor; RLS con permisos por columna, frontera y liquidaciones inmutables desde el navegador, `envios_correo` sin permisos y `crear_perfil` con `search_path` vacío; HTML del correo escapado y destinatario del JWT; .xlsx con firma, tamaños y `defusedxml` (sin XXE); `volver` limitado a `/liquidacionagpe/`; sin `dangerouslySetInnerHTML`; CSP sin `unsafe-eval` ni comodines; sin secretos en los commits; `npm audit` y `pip-audit` sin vulnerabilidades. Corregido: la API exige el consentimiento vigente en `/revisar` y `/liquidar` (403 `sin_consentimiento`; antes solo lo pedía el front), con la versión de la política en `agpe_api.datos.POLITICA_VERSION` y una prueba que la compara con la del front. D-035: la Cuenta/NIU se puede repetir (migración `20261218210926`, aplicada en local y en el proyecto real; pgTAP: 54 → 53 pruebas, todas en verde). Además: `FocoAlNavegar` (8.1) ya no le quita el foco a un control que la persona está usando (cerraba el selector de mes en la prueba de punta a punta de vez en cuando). Migración aplicada también en el proyecto real (2026-12-18). 8 pruebas de Python nuevas | hecho |
-| 8.4 | Roadmap al día y rama lista para merge. Hecho: encabezado y [Pendientes tras el merge](#pendientes-tras-el-merge); rutas (2.1) y modelo de datos (2.6) al día con D-026, D-035, `envios_correo` y las columnas reales de `liquidaciones`. Rama sin cambios por commitear, al día con su remoto y sin commits nuevos en `master` (el merge no tiene conflictos). Verificación completa en verde: `npm run verify` (generados, tipos, lint, vitest, build con sitemap y `npm audit`), ruff, pytest, `uv lock --check`, pgTAP y `npm run e2e` | hecho |
+| 8.4 | Roadmap al día y rama lista para merge. Hecho: encabezado y [Pendientes](#pendientes); rutas (2.1) y modelo de datos (2.6) al día con D-026, D-035, `envios_correo` y las columnas reales de `liquidaciones`. Rama sin cambios por commitear, al día con su remoto y sin commits nuevos en `master` (el merge no tiene conflictos). Verificación completa en verde: `npm run verify` (generados, tipos, lint, vitest, build con sitemap y `npm audit`), ruff, pytest, `uv lock --check`, pgTAP y `npm run e2e` | hecho |
 
 ---
 
@@ -454,6 +469,8 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | Vercel y GitHub | Variables de entorno y *secrets* | 2–4 |
 | `src/components/Header/` | Accesibilidad (8.1): el nombre accesible del logo `<AB/>` («Ir al inicio») no incluye su texto visible (WCAG 2.5.3); que empiece por él o quitar el `aria-label` | hecho el 2026-12-21 |
 | `src/styles/globals.scss` | Accesibilidad (8.1): `a:hover` usa `--accent`, que en el tema claro da 3,3:1 sobre el fondo (WCAG 1.4.3); usar `--accent-text` | hecho el 2026-12-21 |
+| `src/pages/Legal/PrivacyPolicyPage.tsx` | Sin teléfono del responsable (pedido por Andrés, D-036) | hecho el 2026-12-21 |
+| Supabase: extensión `pg_cron` | Limpieza diaria de cuentas y pruebas de autorización (aprobado por Andrés, D-036) | hecho el 2026-12-21 |
 | `src/styles/formControls.module.scss` (contacto, login del admin) | Accesibilidad (8.1): en el tema claro los campos blancos no tienen borde y se confunden con el fondo (1,1:1, WCAG 1.4.11); el mismo borde de `--muted` que ya usa la herramienta | hecho el 2026-12-21 |
 
 Variables previstas (nombres, sin valores):
@@ -534,4 +551,4 @@ Resueltas el 2026-12-17: P-1 (D-014), P-2 (D-002), P-3 (D-016), P-4 (D-004), P-5
 - Todas las pruebas pasan (pytest, pgTAP, vitest y punta a punta) y el caso calculado a mano coincide con el motor.
 - Un usuario nuevo, con cada uno de los tres métodos de login, puede dar su consentimiento, registrar su frontera, liquidar un mes, ver el resultado, recibir el PDF y ver el bloque Bre-B.
 - No se pueden registrar fronteras de más de 100 kW ni una segunda frontera por cuenta.
-- Este roadmap está al día y la rama está lista para el merge.
+- Este roadmap está al día.
