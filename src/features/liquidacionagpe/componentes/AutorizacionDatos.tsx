@@ -31,8 +31,8 @@ export function AutorizacionDatos({ id, marcada, alCambiar }: Props) {
         />
         <span>
           <strong>Autorizo</strong> el tratamiento de mis datos personales para crear mi cuenta,
-          calcular la liquidación de mis excedentes, guardar mi historial y enviarme el resultado
-          por correo.
+          calcular la liquidación de mis excedentes, guardar mi historial, enviarme el resultado
+          por correo y medir el uso de la herramienta para mejorarla y darme soporte.
         </span>
       </label>
       <p className={estilos.nota} id={`${id}-aviso`}>

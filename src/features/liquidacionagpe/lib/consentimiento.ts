@@ -7,8 +7,9 @@ import type { TipoConsentimiento } from "./tipos";
  */
 // 2026-12-21: datos del responsable y trámite completos, plazos de conservación, eliminar la
 // cuenta y sin la finalidad de novedades (D-036).
-export const POLITICA_VERSION = "2026-12-21";
-export const POLITICA_FECHA = "21 de diciembre de 2026";
+// 2026-12-22: medir el uso y dar soporte, y acceso del responsable a los datos (D-037).
+export const POLITICA_VERSION = "2026-12-22";
+export const POLITICA_FECHA = "22 de diciembre de 2026";
 
 export interface RegistroConsentimiento {
   tipo: TipoConsentimiento;

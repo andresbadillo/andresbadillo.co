@@ -39,7 +39,7 @@ COLUMNAS_FRONTERA = (
 
 # Versión vigente de la política de datos. Debe ser la misma de
 # src/features/liquidacionagpe/lib/consentimiento.ts (una prueba lo comprueba).
-POLITICA_VERSION = "2026-12-21"
+POLITICA_VERSION = "2026-12-22"
 
 
 COLUMNAS_LIQUIDACION = (

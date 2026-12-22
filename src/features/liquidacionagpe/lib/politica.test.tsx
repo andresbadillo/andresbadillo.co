@@ -22,7 +22,7 @@ function pagina(): string {
 describe("política de datos (7.2, D-036)", () => {
   it("muestra su versión y ya no es provisional", () => {
     const html = pagina();
-    expect(POLITICA_VERSION).toBe("2026-12-21");
+    expect(POLITICA_VERSION).toBe("2026-12-22");
     expect(html).not.toMatch(/provisional/i);
     expect(html).toContain(`Versión ${POLITICA_VERSION}`);
   });
@@ -37,6 +37,8 @@ describe("política de datos (7.2, D-036)", () => {
       "Almacenamiento en tu navegador",
       "Aportes voluntarios",
       "no recibe ni guarda datos de pago",
+      "Medir el uso de la herramienta",
+      "el responsable accede a ellos solo para las finalidades",
     ]) {
       expect(html).toContain(texto);
     }

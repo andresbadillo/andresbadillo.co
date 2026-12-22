@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabaseClient";
 import type { ProjectRow } from "@/types/database";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AdminNav } from "./AdminNav";
 import styles from "./AdminPage.module.scss";
 
 const PROJECT_COLUMNS = "id, slug, date, display_order, featured, anonymized, hero, tags, screens, copy";
@@ -84,10 +85,12 @@ export function AdminProjectsPage() {
           <p className={styles.subtitle}>Los cambios guardados se publican inmediatamente. El orden es el de la página pública.</p>
         </div>
         <div className={styles.rowActions}>
-          <Link className={styles.linkAction} to="/admin/posts">Publicaciones</Link>
           <Link className={styles.button} to="/admin/projects/new">Crear proyecto</Link>
         </div>
       </div>
+
+      <AdminNav />
+
       <div className={styles.shell}>
         <div className={styles.panel}>
           {error ? <p className={styles.error} role="alert">{error}</p> : null}

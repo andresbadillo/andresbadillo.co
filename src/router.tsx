@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { toolPath } from "@/data/site";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { isSpanishOnly } from "@/i18n/locale";
@@ -32,6 +32,9 @@ const AdminProjectsPage = lazy(() =>
 );
 const AdminProjectEditorPage = lazy(() =>
   import("@/pages/Admin/AdminProjectEditorPage").then((m) => ({ default: m.AdminProjectEditorPage })),
+);
+const AdminAgpePage = lazy(() =>
+  import("@/pages/Admin/AdminAgpePage").then((m) => ({ default: m.AdminAgpePage })),
 );
 
 /* Liquidación AGPE: chunk propio; su cliente de Supabase solo se crea al entrar a la herramienta. */
@@ -85,10 +88,11 @@ export function AppRouter() {
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/admin/login" element={<AdminChunk><AdminLoginPage /></AdminChunk>} />
       <Route element={<AdminRoute />}>
-        <Route path="/admin" element={<AdminChunk><AdminPostsPage /></AdminChunk>} />
+        <Route path="/admin" element={<Navigate to="/admin/posts" replace />} />
         <Route path="/admin/posts" element={<AdminChunk><AdminPostsPage /></AdminChunk>} />
         <Route path="/admin/posts/new" element={<AdminChunk><AdminPostEditorPage mode="create" /></AdminChunk>} />
         <Route path="/admin/posts/:id/edit" element={<AdminChunk><AdminPostEditorPage mode="edit" /></AdminChunk>} />
+        <Route path="/admin/agpe" element={<AdminChunk><AdminAgpePage /></AdminChunk>} />
         <Route path="/admin/projects" element={<AdminChunk><AdminProjectsPage /></AdminChunk>} />
         <Route path="/admin/projects/new" element={<AdminChunk><AdminProjectEditorPage mode="create" /></AdminChunk>} />
         <Route path="/admin/projects/:id/edit" element={<AdminChunk><AdminProjectEditorPage mode="edit" /></AdminChunk>} />
