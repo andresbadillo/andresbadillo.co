@@ -124,7 +124,36 @@
 .proveedores {
   display: grid;
   gap: var(--space-3);
-  justify-items: start;
+  /* Los dos botones, del ancho del más largo. */
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Fondo neutro: los logos traen sus propios colores y sobre el naranja de marca se pierden. */
+.botonProveedor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-pill);
+  padding: 0.56rem 1.4rem;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.botonProveedor:hover,
+.botonProveedor:focus-visible {
+  border-color: var(--accent-text);
+}
+
+.botonProveedor:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .codigo {

@@ -227,7 +227,7 @@ export function IngresarPage() {
             <p className={estilos.separador}>o continúa con</p>
             <div className={estilos.proveedores}>
               <button
-                className={estilos.boton}
+                className={estilos.botonProveedor}
                 type="button"
                 disabled={enviando}
                 onClick={() => void conProveedor("google")}
@@ -236,7 +236,7 @@ export function IngresarPage() {
                 Continuar con Google
               </button>
               <button
-                className={estilos.boton}
+                className={estilos.botonProveedor}
                 type="button"
                 disabled={enviando}
                 onClick={() => void conProveedor("azure")}
