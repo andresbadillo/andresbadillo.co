@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
-import { navItems, siteBrandShort } from "@/data/site";
+import { navItems, siteBrandShort, toolPath } from "@/data/site";
 import type { MessageKey } from "@/data/ui";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { ThemeToggle } from "@/components/ThemeToggle/ThemeToggle";
@@ -11,6 +11,25 @@ import styles from "./Header.module.scss";
 function isNavActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
   return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/** Sol con rayo: el mismo dibujo del logo de la herramienta (public/liquidacionagpe/logo.svg). */
+function ToolIcon() {
+  return (
+    <svg className={styles.toolIcon} viewBox="13 13 94 94" fill="none" aria-hidden="true">
+      <path
+        d="M60 15v8M60 97v8M15 60h8M97 60h8M28.2 28.2l5.6 5.6M86.2 86.2l5.6 5.6M28.2 91.8l5.6-5.6M86.2 33.8l5.6-5.6"
+        stroke="currentColor"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M60 32a28 28 0 1 0 0 56 28 28 0 0 0 0-56Zm4 8-3 16h12L55 81l3-17H47Z"
+        fill="currentColor"
+        fillRule="evenodd"
+      />
+    </svg>
+  );
 }
 
 interface HeaderProps {
@@ -24,7 +43,6 @@ const SCROLL_MIN_HIDE = 44;
 const navLabelKey: Record<(typeof navItems)[number]["to"], MessageKey> = {
   "/": "navHome",
   "/portfolio": "navPortfolio",
-  "/liquidacionagpe": "navAgpe",
   "/blog": "navBlog",
   "/about": "navAbout",
   "/contact": "navContact",
@@ -106,6 +124,18 @@ export function Header({ theme, onThemeChange }: HeaderProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
+  const toolLink = (className: string) => (
+    <TransitionLink
+      to={toolPath}
+      className={clsx(styles.toolButton, className)}
+      ariaCurrent={isNavActive(location.pathname, toolPath) ? "page" : undefined}
+      onClick={() => setOpen(false)}
+    >
+      <ToolIcon />
+      {t("navAgpe")}
+    </TransitionLink>
+  );
+
   return (
     <header className={clsx(styles.header, !headerVisible && styles.headerHidden)}>
       <div className={clsx("container", styles.inner)}>
@@ -142,9 +172,16 @@ export function Header({ theme, onThemeChange }: HeaderProps) {
                 </TransitionLink>
               </span>
             ))}
+            <span
+              className={styles.navStaggerSlot}
+              style={{ "--nav-stagger": navItems.length } as CSSProperties}
+            >
+              {toolLink(styles.toolMobile)}
+            </span>
           </div>
         </nav>
         <div className={styles.themeSlot}>
+          {toolLink(styles.toolDesktop)}
           <ThemeToggle theme={theme} onThemeChange={onThemeChange} />
         </div>
         <div className={styles.actions}>
