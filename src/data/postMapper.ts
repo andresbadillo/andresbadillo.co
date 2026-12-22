@@ -9,6 +9,14 @@ export interface TagLink {
   label: string;
 }
 
+/** Una fila «ia, agentes» son dos etiquetas: separadas, cada una agrupa los artículos de su tema. */
+export function splitTagRow(row: PostTagRow): PostTagRow[] {
+  const split = (value: string) => value.split(",").map((part) => part.trim()).filter(Boolean);
+  const es = split(row.es);
+  const en = split(row.en);
+  return split(row.slug).map((slug, index) => ({ slug, es: es[index] ?? "", en: en[index] ?? "" }));
+}
+
 function asTagRows(value: PostRow["tags"]): PostTagRow[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -16,11 +24,11 @@ function asTagRows(value: PostRow["tags"]): PostTagRow[] {
     const row = item as Partial<PostTagRow>;
     const slug = typeof row.slug === "string" ? row.slug.trim() : "";
     if (!slug) return [];
-    return [{
+    return splitTagRow({
       slug,
       es: typeof row.es === "string" ? row.es : "",
       en: typeof row.en === "string" ? row.en : "",
-    }];
+    });
   });
 }
 
@@ -50,7 +58,7 @@ function formatDateLabel(isoOrDate: string): string {
 export function rowToPost(row: PostRow, locale: Locale): Post {
   const tags: PostTag[] = asTagRows(row.tags).map((tag) => ({
     slug: tag.slug,
-    label: pickLocalized(locale, tag.es, tag.en),
+    label: pickLocalized(locale, tag.es, tag.en) || tag.slug,
   }));
   return {
     slug: row.slug,

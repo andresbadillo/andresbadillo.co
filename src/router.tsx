@@ -1,5 +1,9 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
+import { toolPath } from "@/data/site";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { isSpanishOnly } from "@/i18n/locale";
+import { preloadable } from "@/lib/preloadable";
 import { HomePage } from "@/pages/Home/HomePage";
 import { PortfolioPage } from "@/pages/Portfolio/PortfolioPage";
 import { ProjectDetailPage } from "@/pages/Portfolio/ProjectDetailPage";
@@ -31,7 +35,23 @@ const AdminProjectEditorPage = lazy(() =>
 );
 
 /* Liquidación AGPE: chunk propio; su cliente de Supabase solo se crea al entrar a la herramienta. */
-const LiquidacionAgpe = lazy(() => import("@/features/liquidacionagpe/LiquidacionAgpe"));
+const loadAgpe = () => import("@/features/liquidacionagpe/LiquidacionAgpe");
+const LiquidacionAgpe = preloadable(loadAgpe);
+
+/** Deja listos los chunks de la ruta antes del primer render (ver src/lib/preloadable.tsx). */
+export async function preloadRoute(pathname: string): Promise<void> {
+  if (pathname !== toolPath && !pathname.startsWith(`${toolPath}/`)) return;
+  await Promise.all([LiquidacionAgpe.preload(), loadAgpe().then((m) => m.precargarPagina(pathname))]);
+}
+
+/** /en/liquidacionagpe y /en/admin no existen: se va a la dirección sin /en (en Vercel ya redirige). */
+function SpanishOnlyRedirect() {
+  const { pathname, search, hash } = useLocation();
+  useEffect(() => {
+    window.location.replace(`${pathname}${search}${hash}`);
+  }, [pathname, search, hash]);
+  return null;
+}
 
 function AdminChunk({ children }: { children: ReactNode }) {
   return (
@@ -48,6 +68,10 @@ function AdminChunk({ children }: { children: ReactNode }) {
 }
 
 export function AppRouter() {
+  const { pathname } = useLocation();
+  const { locale } = useLocale();
+  if (locale === "en" && isSpanishOnly(pathname)) return <SpanishOnlyRedirect />;
+
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />

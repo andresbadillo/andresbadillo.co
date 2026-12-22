@@ -5,6 +5,7 @@ import { useLocale } from "@/i18n/LocaleProvider";
 import { BlogPostCard } from "@/components/cards/BlogPostCard";
 import { TransitionLink } from "@/components/TransitionLink/TransitionLink";
 import { useHeadingAccentReveal } from "@/hooks/useHeadingAccentReveal";
+import { listNode } from "@/lib/structuredData";
 import pageLayout from "@/styles/pageLayout.module.scss";
 import headingAccent from "@/styles/sectionHeadingAccent.module.scss";
 import clsx from "clsx";
@@ -12,7 +13,7 @@ import { useRef } from "react";
 import styles from "./BlogPage.module.scss";
 
 export function BlogPage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { availableTags, posts, loading, error } = usePosts();
   const headingRef = useRef<HTMLHeadingElement>(null);
   useHeadingAccentReveal(headingRef);
@@ -20,7 +21,13 @@ export function BlogPage() {
   return (
     <>
       <section className={clsx("container", pageLayout.pageSection, pageLayout.mainBlock)}>
-        <Seo title={t("seoBlogTitle")} description={t("seoBlogDescription")} />
+        <Seo
+          title={t("seoBlogTitle")}
+          description={t("seoBlogDescription")}
+          jsonLd={[
+            listNode(locale, "/blog", t("seoBlogTitle"), posts.map((post) => ({ name: post.title, path: `/blog/${post.slug}` }))),
+          ]}
+        />
         <h1 ref={headingRef} className={pageLayout.pageHeading}>
           <span className={headingAccent.sectionAccent}>Blog</span>
         </h1>

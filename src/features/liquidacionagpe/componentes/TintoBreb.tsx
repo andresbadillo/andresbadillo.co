@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LLAVE_BREB, RUTA_QR_BREB } from "../lib/breb";
 import estilos from "../estilos/Agpe.module.scss";
 
-/** Dos hojas superpuestas, con el trazo de los íconos del sitio (ThemeToggle). */
+/** Dos hojas superpuestas, con el trazo de los íconos del sitio (Preferences). */
 function IconoCopiar() {
   return (
     <svg className={estilos.icono} viewBox="0 0 24 24" aria-hidden="true">

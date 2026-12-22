@@ -1,9 +1,10 @@
 import { supabase } from "@/lib/supabaseClient";
 import type { Post } from "@/data/posts";
 import { buildAvailableTags, rowToPost, type TagLink } from "@/data/postMapper";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocalizedRows } from "@/context/useLocalizedRows";
+import type { Locale } from "@/i18n/locale";
 import type { PostRow } from "@/types/database";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
 interface PostsContextValue {
   posts: Post[];
@@ -27,37 +28,27 @@ const PostsContext = createContext<PostsContextValue | null>(null);
 const POST_COLUMNS =
   "id, slug, title_es, title_en, excerpt_es, excerpt_en, published_at, featured, tags, cover_key, linkedin_embed, display_order";
 
-export function PostsProvider({ children }: { children: ReactNode }) {
-  const { locale } = useLocale();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+async function fetchPostRows(): Promise<PostRow[]> {
+  const { data, error } = await supabase
+    .from("posts")
+    .select(POST_COLUMNS)
+    // Orden estable para controlar el listado desde DB.
+    .order("display_order", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as PostRow[];
+}
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    void (async () => {
-      const { data, error: qError } = await supabase
-        .from("posts")
-        .select(POST_COLUMNS)
-        // Orden estable para controlar el listado desde DB.
-        .order("display_order", { ascending: true });
-      if (qError) {
-        setError(new Error(qError.message));
-        setPosts([]);
-        setLoading(false);
-        return;
-      }
-      const rows = (data ?? []) as PostRow[];
-      // Adaptación de shape DB -> shape de dominio/UI.
-      setPosts(rows.map((row) => rowToPost(row, locale)));
-      setLoading(false);
-    })();
-  }, [locale]);
+const rowsToPosts = (rows: PostRow[], locale: Locale): Post[] =>
+  rows.map((row) => rowToPost(row, locale));
 
-  useEffect(() => {
-    load();
-  }, [load]);
+interface PostsProviderProps {
+  /** Datos del HTML pregenerado: se muestran ya y se actualizan en segundo plano. */
+  initialPosts?: Post[];
+  children: ReactNode;
+}
+
+export function PostsProvider({ initialPosts, children }: PostsProviderProps) {
+  const { items: posts, loading, error, refetch } = useLocalizedRows(fetchPostRows, rowsToPosts, initialPosts);
 
   const availableTags = useMemo(() => buildAvailableTags(posts), [posts]);
 
@@ -73,9 +64,9 @@ export function PostsProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       getPostBySlug,
-      refetch: load,
+      refetch,
     }),
-    [posts, availableTags, loading, error, getPostBySlug, load],
+    [posts, availableTags, loading, error, getPostBySlug, refetch],
   );
 
   return <PostsContext.Provider value={value}>{children}</PostsContext.Provider>;

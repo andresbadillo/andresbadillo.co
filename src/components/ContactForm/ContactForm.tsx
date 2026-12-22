@@ -1,4 +1,5 @@
 import { useLocale } from "@/i18n/LocaleProvider";
+import { localizedPath } from "@/i18n/locale";
 import { useContactForm } from "@/hooks/useContactForm";
 import type { ContactField } from "@/lib/contactMessage";
 import clsx from "clsx";
@@ -12,7 +13,7 @@ interface ContactFormProps {
 
 /** Texto, formulario y estado del contacto. Lo usan la home y /contact. */
 export function ContactForm({ idPrefix }: ContactFormProps) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const contactForm = useContactForm();
   const id = (field: string) => `${idPrefix}-${field}`;
   const showError = (message: string | undefined) => {
@@ -104,7 +105,7 @@ export function ContactForm({ idPrefix }: ContactFormProps) {
             />
             <span>
               {t("contactConsent")}{" "}
-              <a className={styles.consentLink} href="/privacy-policy" target="_blank" rel="noopener">
+              <a className={styles.consentLink} href={localizedPath(locale, "/privacy-policy")} target="_blank" rel="noopener noreferrer">
                 {t("contactPrivacy")}
               </a>
               .

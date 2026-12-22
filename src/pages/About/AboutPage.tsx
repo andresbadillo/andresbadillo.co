@@ -22,6 +22,7 @@ import { useLocale } from "@/i18n/LocaleProvider";
 import { pickLocalized } from "@/i18n/locale";
 import { socialLinks } from "@/data/site";
 import { useHeadingAccentReveal } from "@/hooks/useHeadingAccentReveal";
+import { profileNode } from "@/lib/structuredData";
 import avatarAvif from "@/assets/avatar/avatar-600.avif";
 import avatarWebp from "@/assets/avatar/avatar-600.webp";
 import pageLayout from "@/styles/pageLayout.module.scss";
@@ -74,7 +75,7 @@ export function AboutPage() {
   return (
     <>
       <section className={clsx("container", pageLayout.pageSection, pageLayout.mainBlock)} aria-labelledby="about-heading">
-        <Seo title={t("seoAboutTitle")} description={t("seoAboutDescription")} />
+        <Seo title={t("seoAboutTitle")} description={t("seoAboutDescription")} type="profile" jsonLd={[profileNode(locale, "/about", t("seoAboutTitle"))]} />
         <h1 ref={headingRef} id="about-heading" className={pageLayout.pageHeading}>
           <span className={headingAccent.sectionAccent}>{t("aboutAccent")}</span>
           {` ${t("aboutRest")}`}

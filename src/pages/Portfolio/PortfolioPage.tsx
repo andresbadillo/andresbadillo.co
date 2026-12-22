@@ -4,6 +4,7 @@ import { useHeadingAccentReveal } from "@/hooks/useHeadingAccentReveal";
 import { HomeProjectRow } from "@/pages/Home/HomeProjectRow";
 import { useProjects } from "@/context/ProjectsContext";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { listNode } from "@/lib/structuredData";
 import pageLayout from "@/styles/pageLayout.module.scss";
 import headingAccent from "@/styles/sectionHeadingAccent.module.scss";
 import clsx from "clsx";
@@ -11,7 +12,7 @@ import { useRef } from "react";
 import styles from "./PortfolioPage.module.scss";
 
 export function PortfolioPage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { projects, loading, error } = useProjects();
   const headingRef = useRef<HTMLHeadingElement>(null);
   useHeadingAccentReveal(headingRef);
@@ -22,7 +23,18 @@ export function PortfolioPage() {
         className={clsx("container", pageLayout.pageSection, styles.section)}
         aria-labelledby="portfolio-page-heading"
       >
-        <Seo title={t("seoPortfolioTitle")} description={t("seoPortfolioDescription")} />
+        <Seo
+          title={t("seoPortfolioTitle")}
+          description={t("seoPortfolioDescription")}
+          jsonLd={[
+            listNode(
+              locale,
+              "/portfolio",
+              t("seoPortfolioTitle"),
+              projects.map((project) => ({ name: project.title, path: `/portfolio/${project.slug}` })),
+            ),
+          ]}
+        />
         <h1 ref={headingRef} id="portfolio-page-heading" className={styles.sectionTitle}>
           <span className={headingAccent.sectionAccent}>{t("portfolioAccent")}</span>
           {` ${t("portfolioRest")}`}

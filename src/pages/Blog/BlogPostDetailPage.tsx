@@ -5,12 +5,13 @@ import { usePosts } from "@/context/PostsContext";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { TransitionLink } from "@/components/TransitionLink/TransitionLink";
 import { useParams } from "react-router-dom";
+import { breadcrumbNode, linkedInPostUrl, postNode } from "@/lib/structuredData";
 import pageLayout from "@/styles/pageLayout.module.scss";
 import clsx from "clsx";
 import styles from "./BlogPostDetailPage.module.scss";
 
 export function BlogPostDetailPage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { slug = "" } = useParams();
   const { getPostBySlug, loading, error } = usePosts();
   const post = getPostBySlug(slug);
@@ -48,12 +49,25 @@ export function BlogPostDetailPage() {
     );
   }
 
+  const originalUrl = linkedInPostUrl(post);
   const iframeTitle = t("linkedinIframeTitle", { title: post.title });
 
   return (
     <>
       <article className={clsx("container", pageLayout.pageSection, pageLayout.mainBlock, styles.article)}>
-        <Seo title={`${post.title} — Andres Badillo`} description={post.excerpt} type="article" />
+        <Seo
+          title={`${post.title} — Andres Badillo`}
+          description={post.excerpt}
+          type="article"
+          publishedAt={post.date}
+          jsonLd={[
+            postNode(locale, post),
+            breadcrumbNode(locale, [
+              { name: "Blog", path: "/blog" },
+              { name: post.title, path: `/blog/${post.slug}` },
+            ]),
+          ]}
+        />
         <header className={styles.header}>
           <h1 className={styles.title}>{post.title}</h1>
           <time className={styles.date} dateTime={post.date}>
@@ -68,11 +82,18 @@ export function BlogPostDetailPage() {
           </p>
         </header>
 
+        {/* El texto del artículo está en el iframe, que los buscadores no atribuyen a esta página. */}
+        <p className={styles.excerpt}>{post.excerpt}</p>
         {post.linkedinEmbed ? (
           <LinkedInEmbed spec={post.linkedinEmbed.full} variant="full" title={iframeTitle} loading="eager" />
-        ) : (
-          <p className={styles.fallback}>{post.excerpt}</p>
-        )}
+        ) : null}
+        {originalUrl ? (
+          <p className={styles.original}>
+            <a href={originalUrl} target="_blank" rel="noopener noreferrer">
+              {t("readOnLinkedIn")}
+            </a>
+          </p>
+        ) : null}
 
         <TransitionLink to="/blog" className={styles.back}>
           {t("backToBlog")}

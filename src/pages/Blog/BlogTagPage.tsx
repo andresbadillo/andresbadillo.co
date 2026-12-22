@@ -30,7 +30,8 @@ export function BlogTagPage() {
         <Seo
           title={t("seoBlogTagTitle", { tag: label })}
           description={t("seoBlogTagDescription", { tag: label })}
-          noindex={!loading && !error && !isKnownTag}
+          /* Repiten las tarjetas de /blog, casi siempre con uno o dos artículos: no compiten con él. */
+          noindex
         />
         <h1 ref={headingRef} className={pageLayout.pageHeading}>
           <span className={headingAccent.sectionAccent}>Blog</span>

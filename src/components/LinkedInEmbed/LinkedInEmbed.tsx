@@ -27,7 +27,8 @@ export function LinkedInEmbed({ spec, variant, title, loading = "lazy", surfaceW
     >
       <iframe
         className={styles.iframe}
-        src={spec.src}
+        /* En el HTML pregenerado va sin src: React lo monta al arrancar y así no se carga dos veces. */
+        src={import.meta.env.SSR ? undefined : spec.src}
         title={title}
         height={height}
         {...(variant === "compact" && width != null ? { width } : {})}

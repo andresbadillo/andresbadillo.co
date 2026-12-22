@@ -1,0 +1,133 @@
+@use "@/styles/breakpoints" as bp;
+
+.root {
+  position: relative;
+  display: flex;
+}
+
+/* 40px de área de toque; el margen negativo alinea el icono con el borde del contenedor. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-right: -0.55rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  transition: background-color 0.24s ease, color 0.24s ease;
+}
+
+.button:hover,
+.button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--toggle-track-bg) 60%, transparent);
+  color: var(--accent-text);
+}
+
+.icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  /* El mismo margen negativo de .button: los dos terminan en la misma línea. */
+  right: -0.55rem;
+  display: grid;
+  gap: var(--space-3);
+  width: 12rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  /* Deja ver el fondo; el desenfoque mantiene legible el texto sobre cualquier contenido. */
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  backdrop-filter: blur(4px);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.label {
+  margin: 0 0 var(--space-1);
+  color: var(--fg);
+  font-size: 0.75rem;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--toggle-track-bg);
+  box-shadow: var(--toggle-shadow-track);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.85rem;
+  padding: 0 var(--space-1);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.option:hover {
+  color: var(--accent-text);
+}
+
+/* El fondo del activo es claro en los dos temas: el texto va siempre oscuro. */
+.optionActive,
+.optionActive:hover {
+  background: var(--toggle-thumb-bg);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: var(--toggle-shadow-thumb);
+}
+
+.optionIcon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+/* En escritorio detrás solo hay fondo liso o estrellas: con más opacidad o desenfoque se vería sólido. */
+@media (min-width: bp.$md + 1px) {
+  .panel {
+    background: color-mix(in srgb, var(--card) 30%, transparent);
+    backdrop-filter: blur(1px);
+  }
+}
+
+/* En móvil el botón va en el centro del header, y el panel se abre centrado bajo él. */
+@media (max-width: bp.$md) {
+  .button {
+    margin-right: 0;
+  }
+
+  .panel {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

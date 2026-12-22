@@ -27,6 +27,15 @@ npm run verify
 npm run e2e   # Liquidación AGPE de punta a punta, contra el Supabase local (npx supabase start)
 ```
 
+## SEO, idiomas y rastreadores de IA
+
+- **Idiomas por URL:** español en `/` e inglés en `/en` (`src/i18n/locale.ts`). `/liquidacionagpe` y `/admin` solo existen en español.
+- **HTML pregenerado:** `npm run build` ejecuta `scripts/prerender.mjs`, que escribe en `dist` cada página pública con su contenido, metadatos y datos estructurados, más `sitemap.xml`, `llms.txt` y `404.html`. Las páginas y sus archivos salen de `src/prerender/pages.ts`.
+- **Contenido nuevo:** un post o proyecto creado en `/admin` se ve al instante, pero entra en el HTML, el sitemap y `llms.txt` solo tras el siguiente despliegue.
+- **Metadatos:** los pone `Seo` en cada página; los datos estructurados están en `src/lib/structuredData.ts` y solo repiten lo que ya se ve en el sitio.
+- **Página pública nueva:** añade su ruta en `src/router.tsx` y en `src/prerender/pages.ts`; si no, Vercel responde 404.
+- `npm run dev` y `npm run preview` no usan las reglas de `vercel.ts`: los 404 y las redirecciones se comprueban en un preview de Vercel.
+
 ## Formulario de contacto
 
 Los formularios de la home y de `/contact` envían a `api/contact.ts`, una función de Vercel que valida el mensaje (`src/lib/contactMessage.ts`, las mismas reglas que en el navegador) y lo manda por correo con [Resend](https://resend.com). La respuesta llega con «Responder a» = email del visitante.

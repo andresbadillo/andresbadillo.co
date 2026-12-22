@@ -1,16 +1,21 @@
 import { ui, type MessageKey } from "@/data/ui";
-import { otherLocale, readNavigatorLocale, type Locale } from "@/i18n/locale";
+import { otherLocale, type Locale } from "@/i18n/locale";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 
 interface LocaleContextValue {
   locale: Locale;
+  /** Va a `href`, la misma página en otro idioma, sin recargar. */
+  switchLocale: (next: Locale, href: string) => void;
   t: (key: MessageKey, vars?: Record<string, string>) => string;
 }
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const locale = useMemo(() => readNavigatorLocale(), []);
+interface LocaleProviderProps extends Pick<LocaleContextValue, "locale" | "switchLocale"> {
+  children: ReactNode;
+}
+
+export function LocaleProvider({ locale, switchLocale, children }: LocaleProviderProps) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -29,8 +34,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       }
       return text;
     };
-    return { locale, t: translate };
-  }, [locale]);
+    return { locale, switchLocale, t: translate };
+  }, [locale, switchLocale]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

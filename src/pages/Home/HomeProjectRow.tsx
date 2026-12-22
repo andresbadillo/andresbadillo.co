@@ -22,7 +22,11 @@ export function HomeProjectRow({ project, reversed }: HomeProjectRowProps) {
       <div className={styles.copy}>
         <h3 className={styles.title}>{project.title}</h3>
         <p className={styles.text}>{project.excerpt}</p>
-        <TransitionLink className={styles.cta} to={`/portfolio/${project.slug}`}>
+        <TransitionLink
+          className={styles.cta}
+          to={`/portfolio/${project.slug}`}
+          ariaLabel={`${t("moreInfo")}: ${project.title}`}
+        >
           {t("moreInfo")}
         </TransitionLink>
         <p className={styles.meta}>{meta}</p>

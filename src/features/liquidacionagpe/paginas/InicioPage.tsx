@@ -4,6 +4,8 @@ import { TablaDesglose } from "../componentes/TablaDesglose";
 import { EJEMPLO } from "../lib/ejemplo";
 import { formatoPesos, nombreMes } from "../lib/formato";
 import compartir from "../lib/compartir.json";
+import { datosInicio } from "../lib/datosEstructurados";
+import { PREGUNTAS } from "../lib/preguntas";
 import { RUTAS } from "../lib/rutas";
 import { useSesionAgpe } from "../sesion/SesionAgpe";
 import estilos from "../estilos/Agpe.module.scss";
@@ -25,6 +27,8 @@ export function InicioPage() {
         title={compartir.paginas.inicio.titulo}
         description={compartir.paginas.inicio.descripcion}
         image={compartir.imagen}
+        imageAlt={compartir.imagenAlt}
+        jsonLd={datosInicio()}
       />
 
       {cuentaEliminada ? (
@@ -94,6 +98,20 @@ export function InicioPage() {
           </p>
         </div>
       </div>
+
+      <section className={estilos.seccion} aria-labelledby="preguntas">
+        <h2 id="preguntas" className={estilos.tituloSeccion}>
+          Preguntas frecuentes
+        </h2>
+        <div className={estilos.preguntas}>
+          {PREGUNTAS.map(({ pregunta, respuesta }) => (
+            <div key={pregunta}>
+              <h3>{pregunta}</h3>
+              <p>{respuesta}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <p className={`${estilos.nota} ${estilos.seccion}`}>
         Para usarla necesitas una cuenta. Qué datos se guardan y para qué está en la{" "}

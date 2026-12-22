@@ -1,9 +1,10 @@
 import { rowToProject } from "@/data/projectMapper";
 import type { Project } from "@/data/projectModel";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocalizedRows } from "@/context/useLocalizedRows";
+import type { Locale } from "@/i18n/locale";
 import { supabase } from "@/lib/supabaseClient";
 import type { ProjectRow } from "@/types/database";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
 const PROJECT_COLUMNS =
   "id, slug, date, display_order, featured, anonymized, hero, tags, screens, copy";
@@ -18,38 +19,26 @@ interface ProjectsContextValue {
 
 const ProjectsContext = createContext<ProjectsContextValue | null>(null);
 
-export function ProjectsProvider({ children }: { children: ReactNode }) {
-  const { locale } = useLocale();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+async function fetchProjectRows(): Promise<ProjectRow[]> {
+  const { data, error } = await supabase
+    .from("projects")
+    .select(PROJECT_COLUMNS)
+    .order("display_order", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ProjectRow[];
+}
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    void (async () => {
-      const { data, error: queryError } = await supabase
-        .from("projects")
-        .select(PROJECT_COLUMNS)
-        .order("display_order", { ascending: true });
-      if (queryError) {
-        setError(new Error(queryError.message));
-        setProjects([]);
-        setLoading(false);
-        return;
-      }
-      const rows = (data ?? []) as ProjectRow[];
-      setProjects(rows.flatMap((row) => {
-        const project = rowToProject(row, locale);
-        return project ? [project] : [];
-      }));
-      setLoading(false);
-    })();
-  }, [locale]);
+const rowsToProjects = (rows: ProjectRow[], locale: Locale): Project[] =>
+  rows.flatMap((row) => rowToProject(row, locale) ?? []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+interface ProjectsProviderProps {
+  /** Datos del HTML pregenerado: se muestran ya y se actualizan en segundo plano. */
+  initialProjects?: Project[];
+  children: ReactNode;
+}
+
+export function ProjectsProvider({ initialProjects, children }: ProjectsProviderProps) {
+  const { items: projects, loading, error, refetch } = useLocalizedRows(fetchProjectRows, rowsToProjects, initialProjects);
 
   const getProjectBySlug = useCallback(
     (slug: string) => projects.find((project) => project.slug === slug),
@@ -57,8 +46,8 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<ProjectsContextValue>(
-    () => ({ projects, loading, error, getProjectBySlug, refetch: load }),
-    [projects, loading, error, getProjectBySlug, load],
+    () => ({ projects, loading, error, getProjectBySlug, refetch }),
+    [projects, loading, error, getProjectBySlug, refetch],
   );
 
   return <ProjectsContext.Provider value={value}>{children}</ProjectsContext.Provider>;

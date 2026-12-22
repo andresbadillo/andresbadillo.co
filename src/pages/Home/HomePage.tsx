@@ -9,6 +9,7 @@ import { TransitionLink } from "@/components/TransitionLink/TransitionLink";
 import { usePosts } from "@/context/PostsContext";
 import { useProjects } from "@/context/ProjectsContext";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { profileNode } from "@/lib/structuredData";
 import avatarAvif from "@/assets/avatar/avatar-600.avif";
 import avatarWebp from "@/assets/avatar/avatar-600.webp";
 import { useHeadingAccentReveal } from "@/hooks/useHeadingAccentReveal";
@@ -25,7 +26,7 @@ import {
 import styles from "./HomePage.module.scss";
 
 export function HomePage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { posts, loading: postsLoading, error: postsError } = usePosts();
   const { projects, loading: projectsLoading, error: projectsError } = useProjects();
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -198,6 +199,8 @@ export function HomePage() {
       <Seo
         title={t("seoHomeTitle")}
         description={t("seoHomeDescription")}
+        type="profile"
+        jsonLd={[profileNode(locale, "/", t("seoHomeTitle"))]}
       />
       <div
         ref={heroTrackRef}

@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
+import { preloadable } from "@/lib/preloadable";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { FocoAlNavegar } from "./componentes/FocoAlNavegar";
 import { InicioPage } from "./paginas/InicioPage";
@@ -25,11 +26,19 @@ const PoliticaDatosPage = perezosa(
   () => import("./paginas/PoliticaDatosPage"),
   "PoliticaDatosPage",
 );
-const MetodologiaPage = perezosa(() => import("./paginas/MetodologiaPage"), "MetodologiaPage");
+// Pregenerada en el build (scripts/prerender.mjs): tiene que poder cargarse antes de pintar.
+const MetodologiaPage = preloadable(async () => ({
+  default: (await import("./paginas/MetodologiaPage")).MetodologiaPage,
+}));
 const RegistroPage = perezosa(() => import("./paginas/RegistroPage"), "RegistroPage");
 const PanelPage = perezosa(() => import("./paginas/PanelPage"), "PanelPage");
 const NuevaPage = perezosa(() => import("./paginas/NuevaPage"), "NuevaPage");
 const ResultadoPage = perezosa(() => import("./paginas/ResultadoPage"), "ResultadoPage");
+
+/** Páginas pregeneradas con chunk propio: se piden antes del primer render. */
+export async function precargarPagina(pathname: string): Promise<void> {
+  if (pathname.replace(/\/+$/, "") === RUTAS.metodologia) await MetodologiaPage.preload();
+}
 
 /**
  * Entrada de la herramienta, montada en /liquidacionagpe/* con lazy() desde src/router.tsx.

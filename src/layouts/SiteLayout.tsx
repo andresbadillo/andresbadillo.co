@@ -1,4 +1,4 @@
-import { Header } from "@/components/Header/Header";
+import { Header, type HeaderProps } from "@/components/Header/Header";
 import { SocialLinksRow } from "@/components/SocialLinksRow/SocialLinksRow";
 import { TransitionLink } from "@/components/TransitionLink/TransitionLink";
 import { useLocale } from "@/i18n/LocaleProvider";
@@ -108,12 +108,9 @@ function FooterAttributionName() {
   );
 }
 
-interface SiteLayoutProps {
-  theme: "dark" | "light";
-  onThemeChange: (next: "dark" | "light") => void;
-}
+type SiteLayoutProps = HeaderProps;
 
-export function SiteLayout({ theme, onThemeChange, children }: PropsWithChildren<SiteLayoutProps>) {
+export function SiteLayout({ children, ...headerProps }: PropsWithChildren<SiteLayoutProps>) {
   const { t } = useLocale();
   const [backToTopVisible, setBackToTopVisible] = useState(false);
 
@@ -140,7 +137,7 @@ export function SiteLayout({ theme, onThemeChange, children }: PropsWithChildren
 
   return (
     <>
-      <Header theme={theme} onThemeChange={onThemeChange} />
+      <Header {...headerProps} />
       <main id="main-content" className={styles.main}>
         {children}
       </main>

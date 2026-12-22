@@ -35,7 +35,8 @@ export function MockFrame({ url, label, children }: { url: string; label: string
           <span className={s.chromeDot} />
           <span className={s.chromeUrl}>{url}</span>
         </div>
-        <div className={s.body}>{children}</div>
+        {/* Datos ficticios: fuera del HTML que leen los buscadores. */}
+        <div className={s.body}>{import.meta.env.SSR ? null : children}</div>
       </div>
     </div>
   );

@@ -53,6 +53,8 @@ const agpeExcluidos = [
   "api/*.ts",
 ].join(",");
 
+const spa = (source: string) => routes.rewrite(source, "/app.html");
+
 const config: VercelConfig = {
   framework: "vite",
   functions: {
@@ -61,8 +63,19 @@ const config: VercelConfig = {
   rewrites: [
     // Antes que la regla de la SPA: todo /api/agpe/* va a la función de Python.
     routes.rewrite("/api/agpe/(.*)", "/api/agpe"),
-    routes.rewrite("/(.*)", "/index.html"),
+    // Las páginas públicas son archivos de dist (scripts/prerender.mjs) y Vercel los sirve antes de
+    // mirar estas reglas. A app.html solo van las rutas que necesitan JavaScript: el panel, la
+    // herramienta, las etiquetas y lo publicado después del último despliegue. El resto recibe
+    // dist/404.html con estado 404.
+    ...["/admin", "/admin/(.*)", "/liquidacionagpe/(.*)"].map(spa),
+    ...["/blog/(.*)", "/portfolio/(.*)", "/en/blog/(.*)", "/en/portfolio/(.*)"].map(spa),
   ],
+  redirects: [
+    // Solo existen en español.
+    routes.redirect("/en/liquidacionagpe", "/liquidacionagpe", { permanent: true }),
+    routes.redirect("/en/liquidacionagpe/(.*)", "/liquidacionagpe/$1", { permanent: true }),
+  ],
+  trailingSlash: false,
   headers: [
     routes.header("/(.*)", [
       { key: "Content-Security-Policy", value: contentSecurityPolicy },

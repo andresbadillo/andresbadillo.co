@@ -51,7 +51,7 @@ Reglas y tokens del sitio. Cualquier persona o agente (Claude Code, Codex, Curso
 | `--danger-text` | `#ef9292` | `#a32f2f` | Mensajes de error. |
 | `--success-text` | `#8fd6ad` | `#1f7a4a` | Mensajes de éxito. |
 | `--embed-surface` | `#ffffff` | `#ffffff` | Fondo blanco de `LinkedInEmbed` en rejillas. |
-| `--toggle-*` | — | — | Piezas de `ThemeToggle`, incluidas sus sombras (`--toggle-shadow-track`, `--toggle-shadow-thumb`). |
+| `--toggle-*` | — | — | Selectores de idioma y tema de `Preferences`, incluidas sus sombras (`--toggle-shadow-track`, `--toggle-shadow-thumb`). |
 
 Los tonos `--wave-shade-*` están en `tokens.scss` y se calculan solos: `color-mix(in srgb, <fondo> 72%, #000)`. Siguen a `--bg` y `--home-hero-bg` sin tocarlos.
 
@@ -70,7 +70,7 @@ Todos los pares de texto llegan a 4.5:1, salvo `--accent` en tema claro (3.3:1);
 | Título de sección | `clamp(1.1rem, 2vw, 1.35rem)` | 500 | `--muted`; primera palabra en `--fg` con subrayado. |
 | Bio | `1.2rem` | 400 / 700 | Interlineado 1.7. |
 | Texto | `1rem` | 400 | Interlineado 1.5. |
-| Botón | `0.88rem` | 600 | «Send» usa `0.95rem`. En el header, «Liquidación AGPE» es el único botón: abre la herramienta y va junto al interruptor de tema (al final del menú móvil). |
+| Botón | `0.88rem` | 600 | «Send» usa `0.95rem`. En el header, «Liquidación AGPE» es el único botón: abre la herramienta y va junto al botón de preferencias (idioma y tema) (al final del menú móvil). |
 | Navegación | `0.9rem` | 400 | Mayúsculas, `letter-spacing: 0.2em`. Entre 768 y 960px: `0.8rem` y `0.06em`, para que quepan los enlaces y el botón de la herramienta. |
 | Metadatos | `0.72rem` | 400 | Mayúsculas, `0.06em`. |
 | Tags | `0.68rem` | 400 | Mayúsculas, `0.04em`, `--accent-text`. |
@@ -88,7 +88,7 @@ Todos los pares de texto llegan a 4.5:1, salvo `--accent` en tema claro (3.3:1);
 | `--radius-post` | `0.65rem` | `BlogPostCard`. |
 | `--radius-card` | `0.8rem` | `ProjectCard`. |
 | `--radius-surface` | `1rem` | Marcos de captura. |
-| `--radius-pill` | `999px` | Botones, interruptor, subrayados. |
+| `--radius-pill` | `999px` | Botones, selectores, subrayados. |
 | `--shadow` | por tema | Tarjetas. |
 | `--shadow-preview` | `0 20px 50px rgba(0,0,0,.25)` | Marco de captura. |
 | `--shadow-avatar` | `0 24px 60px rgba(0,0,0,.35)` | Avatar del hero. |

@@ -7,6 +7,7 @@ import type { Project } from "@/data/projectModel";
 import { projectAppPaths } from "@/data/site";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { MessageKey } from "@/data/ui";
+import { breadcrumbNode, projectNode } from "@/lib/structuredData";
 import pageLayout from "@/styles/pageLayout.module.scss";
 import clsx from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
@@ -69,7 +70,7 @@ function NotFound() {
 }
 
 function ProjectDetail({ project, next }: { project: Project; next: Project }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const active = useActiveSection();
   const appPath = projectAppPaths[project.slug];
   const openApp = appPath ? (
@@ -82,7 +83,18 @@ function ProjectDetail({ project, next }: { project: Project; next: Project }) {
   return (
     <>
       <article className={clsx("container", pageLayout.pageSection, pageLayout.mainBlock)}>
-        <Seo title={`${project.title} — ${t("portfolioAccent")} — Andres Badillo`} description={project.excerpt} />
+        <Seo
+          title={`${project.title} — ${t("portfolioAccent")} — Andres Badillo`}
+          description={project.excerpt}
+          type="article"
+          jsonLd={[
+            projectNode(locale, project),
+            breadcrumbNode(locale, [
+              { name: t("navPortfolio"), path: "/portfolio" },
+              { name: project.title, path: `/portfolio/${project.slug}` },
+            ]),
+          ]}
+        />
 
         <TransitionLink to="/portfolio" className={styles.back}>
           {t("portfolioBackShort")}

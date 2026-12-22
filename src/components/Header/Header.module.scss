@@ -42,13 +42,13 @@
   opacity: 0.9;
 }
 
-.themeSlot {
+.toolSlot {
   display: flex;
   align-items: center;
   gap: var(--space-4);
 }
 
-/* La herramienta del sitio: botón aparte. Se dibuja dos veces (junto al tema y al final del menú
+/* La herramienta del sitio: botón aparte. Se dibuja dos veces (junto a las preferencias y al final del menú
    móvil) y solo una está visible en cada ancho. */
 .toolButton {
   display: inline-flex;
@@ -75,7 +75,6 @@
   height: 1.15rem;
 }
 
-/* Misma altura que el carril de ThemeToggle, que va al lado. */
 .toolDesktop {
   box-sizing: border-box;
   height: 1.75rem;
@@ -140,8 +139,8 @@
     white-space: nowrap;
   }
 
-  .themeSlot {
-    gap: var(--space-3);
+  .toolSlot {
+    gap: var(--space-2);
   }
 
   .toolButton {
@@ -258,13 +257,13 @@
     justify-self: start;
   }
 
-  .themeSlot {
+  .toolSlot {
     grid-column: 2;
     grid-row: 1;
     justify-self: center;
   }
 
-  /* Solo la X por encima del overlay; logo y tema quedan tapados por el panel */
+  /* Solo la X por encima del overlay; logo y preferencias quedan tapados por el panel */
   .actions {
     position: relative;
     z-index: var(--z-menu-actions);

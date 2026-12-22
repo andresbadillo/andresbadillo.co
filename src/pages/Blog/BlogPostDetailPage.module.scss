@@ -35,7 +35,13 @@
   color: var(--accent-text);
 }
 
-.fallback {
+.original {
+  margin: 1rem 0 0;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.excerpt {
   margin: 0 0 1.5rem;
   line-height: 1.55;
   color: var(--muted);

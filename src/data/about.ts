@@ -52,11 +52,11 @@ export const aboutTagline: LocalizedText = {
 
 export const aboutIntro: { es: string[]; en: string[] } = {
   es: [
-    "Soy ingeniero electrónico y candidato a MBA, con más de 14 años entre energía, petróleo y gas, y tecnología. Desde 2017 trabajo en el sector eléctrico de Colombia, a cargo de las operaciones que mantienen regulada, medida y bien facturada a una empresa de distribución y comercialización.",
+    "Soy ingeniero electrónico y candidato a MBA, con más de 14 años entre energía, petróleo y gas, y tecnología. Desde 2017 me he dedicado al sector eléctrico de Colombia, donde estuve a cargo de las operaciones que mantenían regulada, medida y bien facturada a una empresa de distribución y comercialización.",
     "Con el tiempo veía el mismo patrón: el proceso vivía en Excel, en la cabeza de alguien o en cinco versiones del mismo archivo. Empecé a construir el software, los modelos de datos y las automatizaciones para resolverlo. Quien entiende un proceso desde dentro es quien mejor puede mejorarlo.",
   ],
   en: [
-    "I'm an electronic engineer and MBA candidate with more than 14 years across energy, oil & gas and technology. Since 2017 I've worked inside Colombia's power sector, running the operations that keep a distribution and retail utility regulated, measured and billing correctly.",
+    "I'm an electronic engineer and MBA candidate with more than 14 years across energy, oil & gas and technology. Since 2017 I've focused on Colombia's power sector, where I ran the operations that kept a distribution and retail utility regulated, measured and billing correctly.",
     "Over time I kept seeing the same pattern: the process lived in Excel, in someone's head, or in five versions of the same file. So I started building the software, data models and automations to fix it. The people who understand a process from the inside are the best placed to improve it.",
   ],
 };
@@ -101,8 +101,8 @@ export const aboutChapters: AboutChapter[] = [
     period: { es: "Hoy", en: "Today" },
     title: { es: "Operación, datos y agentes de IA", en: "Operations, data and AI agents" },
     text: {
-      es: "Dirijo Operaciones y Gestión: conexiones a la red, fronteras comerciales de medida, medición y posventa bajo el marco regulatorio de Colombia. Lo llevo con pipelines, pronósticos y tableros de SLA, backlog y seguimiento, y construyo con agentes de código como Claude Code, Codex y Cursor mientras termino el MBA.",
-      en: "I head Operations & Management: grid connections, commercial metering boundaries, metering and after-sales under Colombia's regulatory framework. I run it with pipelines, forecasts and dashboards for SLA, backlog and tracking, and I build with AI coding agents such as Claude Code, Codex and Cursor while I finish my MBA.",
+      es: "Vengo de dirigir Operaciones y Gestión: conexiones a la red, fronteras comerciales de medida, medición y posventa bajo el marco regulatorio de Colombia. Lo llevaba con pipelines, pronósticos y tableros de SLA, backlog y seguimiento. Hoy construyo con agentes de código como Claude Code, Codex y Cursor mientras termino el MBA.",
+      en: "I come from heading Operations & Management: grid connections, commercial metering boundaries, metering and after-sales under Colombia's regulatory framework. I ran it with pipelines, forecasts and dashboards for SLA, backlog and tracking. Today I build with AI coding agents such as Claude Code, Codex and Cursor while I finish my MBA.",
     },
     proof: ["cargos-mercado-mayorista", "ai-radar"],
   },

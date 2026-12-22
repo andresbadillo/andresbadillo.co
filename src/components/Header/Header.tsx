@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { navItems, siteBrandShort, toolPath } from "@/data/site";
 import type { MessageKey } from "@/data/ui";
 import { useLocale } from "@/i18n/LocaleProvider";
-import { ThemeToggle } from "@/components/ThemeToggle/ThemeToggle";
+import { Preferences } from "@/components/Preferences/Preferences";
 import { TransitionLink } from "@/components/TransitionLink/TransitionLink";
 import styles from "./Header.module.scss";
 
@@ -32,9 +32,11 @@ function ToolIcon() {
   );
 }
 
-interface HeaderProps {
+export interface HeaderProps {
   theme: "dark" | "light";
   onThemeChange: (next: "dark" | "light") => void;
+  preferencesOpen: boolean;
+  onPreferencesOpenChange: (open: boolean) => void;
 }
 
 const SCROLL_TOP_SHOW = 28;
@@ -48,7 +50,7 @@ const navLabelKey: Record<(typeof navItems)[number]["to"], MessageKey> = {
   "/contact": "navContact",
 };
 
-export function Header({ theme, onThemeChange }: HeaderProps) {
+export function Header({ theme, onThemeChange, preferencesOpen, onPreferencesOpenChange }: HeaderProps) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -180,9 +182,15 @@ export function Header({ theme, onThemeChange }: HeaderProps) {
             </span>
           </div>
         </nav>
-        <div className={styles.themeSlot}>
+        <div className={styles.toolSlot}>
           {toolLink(styles.toolDesktop)}
-          <ThemeToggle theme={theme} onThemeChange={onThemeChange} />
+          <Preferences
+            theme={theme}
+            onThemeChange={onThemeChange}
+            open={preferencesOpen}
+            onOpenChange={onPreferencesOpenChange}
+            headerHidden={!headerVisible}
+          />
         </div>
         <div className={styles.actions}>
           <button

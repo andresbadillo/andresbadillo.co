@@ -1,4 +1,6 @@
 import { useCurtain } from "@/components/CurtainTransition/CurtainTransition";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { isSpanishOnly, localizedPath } from "@/i18n/locale";
 import { type MouseEvent, type PropsWithChildren } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -21,6 +23,8 @@ export function TransitionLink({
 }: PropsWithChildren<TransitionLinkProps>) {
   const navigate = useNavigate();
   const { startTransition } = useCurtain();
+  const { locale } = useLocale();
+  const href = localizedPath(locale, to);
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     /* Ctrl/Cmd/Shift/Alt + clic o botón no principal: que el navegador abra la pestaña o ventana. */
@@ -28,12 +32,14 @@ export function TransitionLink({
     event.preventDefault();
     startTransition(() => {
       onClick?.();
-      navigate(to);
+      /* Las secciones solo en español están fuera de /en, el basename del router. */
+      if (locale === "en" && isSpanishOnly(to)) window.location.assign(href);
+      else navigate(to);
     });
   };
 
   return (
-    <a href={to} onClick={handleClick} className={className} aria-label={ariaLabel} aria-current={ariaCurrent}>
+    <a href={href} onClick={handleClick} className={className} aria-label={ariaLabel} aria-current={ariaCurrent}>
       {children}
     </a>
   );

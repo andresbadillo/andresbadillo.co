@@ -1,6 +1,7 @@
 import { Seo } from "@/components/Seo/Seo";
 import { Link } from "react-router-dom";
 import compartir from "../lib/compartir.json";
+import { datosMetodologia } from "../lib/datosEstructurados";
 import { RUTAS } from "../lib/rutas";
 import estilos from "../estilos/Agpe.module.scss";
 
@@ -35,6 +36,9 @@ export function MetodologiaPage() {
         title={compartir.paginas.metodologia.titulo}
         description={compartir.paginas.metodologia.descripcion}
         image={compartir.imagen}
+        imageAlt={compartir.imagenAlt}
+        type="article"
+        jsonLd={datosMetodologia()}
       />
       <p className={estilos.eyebrow}>Liquidación AGPE / metodología</p>
       <h1 className={estilos.titulo}>Cómo se calcula</h1>
