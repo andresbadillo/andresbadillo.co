@@ -45,7 +45,7 @@ Reglas y tokens del sitio. Cualquier persona o agente (Claude Code, Codex, Curso
 | `--starfield-rgb` | `242, 244, 255` | `58, 65, 74` | Partículas de `StarfieldCanvas` (tres números, sin `rgb()`). |
 | `--wave-shade-hero` | `#131313` | `#b8b8b8` | Onda trasera de un divisor que parte de `--home-hero-bg`. |
 | `--wave-shade-bg` | `#0b0c0f` | `#aeb0b2` | Onda trasera de un divisor que parte de `--bg`. |
-| `--home-form-input-bg` / `-fg` | `#ffffff` / `#1a1a1a` | igual | Campos de formulario: blancos en los dos temas; en el claro, con borde de 1px en `--muted`. |
+| `--home-form-input-bg` / `-fg` | `#ffffff` / `#1a1a1a` | igual | Campos de formulario: blancos en los dos temas; en el claro, con borde de 1px en `--muted` al 76% (contraste de 3:1). |
 | `--danger` | `#a83f3f` | `#b23b3b` | Fondo del botón Eliminar del admin. |
 | `--on-danger` | `#ffffff` | `#ffffff` | Texto sobre `--danger`. |
 | `--danger-text` | `#ef9292` | `#a32f2f` | Mensajes de error. |
