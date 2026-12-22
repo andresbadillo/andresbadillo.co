@@ -1,5 +1,6 @@
 import { Seo } from "@/components/Seo/Seo";
 import { Link } from "react-router-dom";
+import compartir from "../lib/compartir.json";
 import { RUTAS } from "../lib/rutas";
 import estilos from "../estilos/Agpe.module.scss";
 
@@ -31,8 +32,9 @@ export function MetodologiaPage() {
   return (
     <section className={`container ${estilos.pagina} ${estilos.documento}`}>
       <Seo
-        title="Metodología — Liquidación AGPE"
-        description="Cómo se calcula la liquidación de excedentes AGPE: fórmulas del art. 26 de la Res. CREG 174 de 2021, precios de bolsa de XM, asignación horaria y tope por precio de escasez."
+        title={compartir.paginas.metodologia.titulo}
+        description={compartir.paginas.metodologia.descripcion}
+        image={compartir.imagen}
       />
       <p className={estilos.eyebrow}>Liquidación AGPE / metodología</p>
       <h1 className={estilos.titulo}>Cómo se calcula</h1>

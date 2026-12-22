@@ -3,6 +3,7 @@ import { Seo } from "@/components/Seo/Seo";
 import { TablaDesglose } from "../componentes/TablaDesglose";
 import { EJEMPLO } from "../lib/ejemplo";
 import { formatoPesos, nombreMes } from "../lib/formato";
+import compartir from "../lib/compartir.json";
 import { RUTAS } from "../lib/rutas";
 import { useSesionAgpe } from "../sesion/SesionAgpe";
 import estilos from "../estilos/Agpe.module.scss";
@@ -18,8 +19,9 @@ export function InicioPage() {
   return (
     <section className={`container ${estilos.pagina}`}>
       <Seo
-        title="Liquidación AGPE — calcula tus excedentes de energía"
-        description="Herramienta gratuita para autogeneradores a pequeña escala en Colombia: calcula la liquidación mensual de tus excedentes según la Res. CREG 174 de 2021, con precios de bolsa de XM."
+        title={compartir.paginas.inicio.titulo}
+        description={compartir.paginas.inicio.descripcion}
+        image={compartir.imagen}
       />
 
       <p className={estilos.eyebrow}>Liquidación AGPE</p>

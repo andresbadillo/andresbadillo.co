@@ -9,17 +9,20 @@ interface SeoProps {
   /** Páginas privadas, de error o vacías: que no las indexen los buscadores. */
   noindex?: boolean;
   type?: "website" | "article";
+  /** Imagen propia al compartir (ruta desde la raíz del sitio, 1200×630). */
+  image?: string;
 }
 
 /**
  * Metadatos de cada página. Sustituye a las etiquetas por defecto de index.html (llevan data-rh),
  * que son las únicas que leen LinkedIn, WhatsApp o X, porque no ejecutan JavaScript.
  */
-export function Seo({ title, description, noindex = false, type = "website" }: SeoProps) {
+export function Seo({ title, description, noindex = false, type = "website", image }: SeoProps) {
   const { pathname } = useLocation();
   const { locale } = useLocale();
   const path = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
   const url = `${siteUrl}${path}`;
+  const ogImage = image ? `${siteUrl}${image}` : siteOgImage;
   const ogLocale = locale === "es" ? "es_CO" : "en_US";
 
   return (
@@ -36,11 +39,11 @@ export function Seo({ title, description, noindex = false, type = "website" }: S
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:url" content={url} />
-      <meta property="og:image" content={siteOgImage} />
+      <meta property="og:image" content={ogImage} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={siteOgImage} />
+      <meta name="twitter:image" content={ogImage} />
     </Helmet>
   );
 }

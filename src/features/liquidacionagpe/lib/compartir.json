@@ -1,0 +1,16 @@
+{
+  "imagen": "/liquidacionagpe/og-image.png",
+  "imagenAlt": "Liquidación AGPE: calcula la liquidación de tus excedentes de energía",
+  "paginas": {
+    "inicio": {
+      "ruta": "/liquidacionagpe",
+      "titulo": "Liquidación AGPE — calcula tus excedentes de energía",
+      "descripcion": "Herramienta gratuita para autogeneradores a pequeña escala en Colombia: calcula la liquidación mensual de tus excedentes según la Res. CREG 174 de 2021, con precios de bolsa de XM."
+    },
+    "metodologia": {
+      "ruta": "/liquidacionagpe/metodologia",
+      "titulo": "Metodología — Liquidación AGPE",
+      "descripcion": "Cómo se calcula la liquidación de excedentes AGPE: fórmulas del art. 26 de la Res. CREG 174 de 2021, precios de bolsa de XM, asignación horaria y tope por precio de escasez."
+    }
+  }
+}
