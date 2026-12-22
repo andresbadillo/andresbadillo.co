@@ -84,37 +84,35 @@
   box-shadow: var(--shadow-avatar);
 }
 
+/* Tamaño fijo (el máximo) y solo se anima transform: animar inset/border-width recalcula el layout
+   en cada frame y el grosor salta de píxel en píxel. El borde interior queda oculto tras la foto. */
 .avatarWrap::after {
   content: "";
   position: absolute;
   z-index: 0;
+  inset: -14px;
   border-radius: inherit;
-  border-style: solid;
-  border-color: var(--accent);
-  border-width: 12px;
+  border: 18px solid var(--accent);
   opacity: 0.70;
   pointer-events: none;
-  animation: avatarRingBreathe 2.5s ease-in-out infinite;
+  animation: avatarRingBreathe 2.5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 @keyframes avatarRingBreathe {
   0%,
   100% {
-    inset: -4px;
-    border-width: 12px;
+    transform: scale(0.94);
   }
 
   50% {
-    inset: -14px;
-    border-width: 18px;
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .avatarWrap::after {
     animation: none;
-    inset: -8px;
-    border-width: 14px;
+    transform: scale(0.96);
   }
 }
 
