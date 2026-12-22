@@ -107,7 +107,7 @@
 .navLink:hover,
 .navLink:focus-visible {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .navActive {
@@ -346,12 +346,12 @@
 
   .navLink:hover,
   .navLink:focus-visible {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .nav.open .navActive {
     border-bottom-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 }
 

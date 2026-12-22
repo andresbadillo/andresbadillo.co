@@ -39,13 +39,13 @@ Reglas y tokens del sitio. Cualquier persona o agente (Claude Code, Codex, Curso
 | `--home-hero-greet` | `#b8bec7` | `#4a5563` | Saludo y primera línea de la bio. |
 | `--home-hero-muted` | `#9ea5af` | `#5d6670` | Segunda línea de la bio. |
 | `--accent` | `#f2a36b` | `#c86f3a` | Color de marca: botones, logo, nombre, subrayados, anillo del avatar, iconos, foco. |
-| `--accent-text` | `#f2a36b` | `#a34f1f` | Texto pequeño en color de marca. |
+| `--accent-text` | `#f2a36b` | `#a34f1f` | Texto pequeño en color de marca y enlaces al pasar el cursor. |
 | `--on-accent` | `#111111` | `#111111` | Texto sobre `--accent`. |
 | `--accent-bars` | `rgba(242, 163, 107, 0.35)` | igual | Barras de `CanvasBarsDivider` (el canvas lo lee del CSS). |
 | `--starfield-rgb` | `242, 244, 255` | `58, 65, 74` | Partículas de `StarfieldCanvas` (tres números, sin `rgb()`). |
 | `--wave-shade-hero` | `#131313` | `#b8b8b8` | Onda trasera de un divisor que parte de `--home-hero-bg`. |
 | `--wave-shade-bg` | `#0b0c0f` | `#aeb0b2` | Onda trasera de un divisor que parte de `--bg`. |
-| `--home-form-input-bg` / `-fg` | `#ffffff` / `#1a1a1a` | igual | Campos del formulario de contacto: blancos en los dos temas. |
+| `--home-form-input-bg` / `-fg` | `#ffffff` / `#1a1a1a` | igual | Campos de formulario: blancos en los dos temas; en el claro, con borde de 1px en `--muted`. |
 | `--danger` | `#a83f3f` | `#b23b3b` | Fondo del botón Eliminar del admin. |
 | `--on-danger` | `#ffffff` | `#ffffff` | Texto sobre `--danger`. |
 | `--danger-text` | `#ef9292` | `#a32f2f` | Mensajes de error. |

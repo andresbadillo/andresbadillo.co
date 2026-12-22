@@ -16,15 +16,6 @@
   }
 }
 
-/* Tema claro: el campo blanco casi no se distingue del fondo gris (1,1:1). Un borde de --muted
- * le da el contraste de 3:1 que pide WCAG 1.4.11. En el oscuro el campo blanco ya resalta. */
-:global([data-theme="light"]) .pagina {
-  :global(input:not([type="checkbox"], [type="radio"], [type="file"])),
-  .campoSelector {
-    box-shadow: inset 0 0 0 1px var(--muted);
-  }
-}
-
 .eyebrow {
   margin: 0 0 0.65rem;
   color: var(--accent-text);

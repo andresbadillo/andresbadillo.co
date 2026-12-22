@@ -10,7 +10,6 @@ Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña es
 
 - **Correo de aviso de Google** (guía, bloque 14): comprobar, con una cuenta que entre por primera vez, si ya dice «Liquidación AGPE» o sigue mostrando el dominio de Supabase (D-033). La app ya está publicada, con la marca verificada y probada con otra cuenta.
 - **Lista manual de Google y Microsoft** ([checklist-e2e.md](checklist-e2e.md)) en producción: no se automatiza porque exige cuentas reales.
-- **Accesibilidad del sitio** (sección 5, aplazado): logo del header, `a:hover` y borde de los campos de contacto en el tema claro.
 - **Revisión legal** de la política de datos (hoy `2026-12-18-provisional`).
 - Preguntas abiertas que no bloquean: P-7, P-10 y P-11 (sección 7).
 
@@ -452,9 +451,9 @@ Estados: `pendiente`, `en curso`, `hecho`.
 | Google Cloud / Microsoft Entra | Cliente OAuth y registro de app (gratuitos) | 2.4 |
 | Resend | Verificar dominio y SMTP de Auth | 2.4 |
 | Vercel y GitHub | Variables de entorno y *secrets* | 2–4 |
-| `src/components/Header/` | Accesibilidad (8.1): el nombre accesible del logo `<AB/>` («Ir al inicio») no incluye su texto visible (WCAG 2.5.3); que empiece por él o quitar el `aria-label` | pendiente, aplazado por Andrés (2026-12-18) |
-| `src/styles/globals.scss` | Accesibilidad (8.1): `a:hover` usa `--accent`, que en el tema claro da 3,3:1 sobre el fondo (WCAG 1.4.3); usar `--accent-text` | pendiente, aplazado por Andrés (2026-12-18) |
-| `src/styles/formControls.module.scss` (contacto, login del admin) | Accesibilidad (8.1): en el tema claro los campos blancos no tienen borde y se confunden con el fondo (1,1:1, WCAG 1.4.11); el mismo borde de `--muted` que ya usa la herramienta | pendiente, aplazado por Andrés (2026-12-18) |
+| `src/components/Header/` | Accesibilidad (8.1): el nombre accesible del logo `<AB/>` («Ir al inicio») no incluye su texto visible (WCAG 2.5.3); que empiece por él o quitar el `aria-label` | hecho el 2026-12-21 |
+| `src/styles/globals.scss` | Accesibilidad (8.1): `a:hover` usa `--accent`, que en el tema claro da 3,3:1 sobre el fondo (WCAG 1.4.3); usar `--accent-text` | hecho el 2026-12-21 |
+| `src/styles/formControls.module.scss` (contacto, login del admin) | Accesibilidad (8.1): en el tema claro los campos blancos no tienen borde y se confunden con el fondo (1,1:1, WCAG 1.4.11); el mismo borde de `--muted` que ya usa la herramienta | hecho el 2026-12-21 |
 
 Variables previstas (nombres, sin valores):
 
