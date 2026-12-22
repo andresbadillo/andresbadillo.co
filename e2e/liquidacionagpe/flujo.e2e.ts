@@ -37,21 +37,20 @@ test("un usuario nuevo liquida noviembre de punta a punta", async ({ page }) => 
   await expect(page).toHaveURL(/\/liquidacionagpe\/ingresar/);
   await revisarAccesibilidad(page, "el ingreso");
 
-  // Código de 6 dígitos, leído del buzón local.
+  // La autorización de datos va antes de enviar el correo: sin ella no avanza.
   await page.getByLabel("Correo electrónico").fill(correo);
+  await page.getByRole("button", { name: "Enviarme un código" }).click();
+  await expect(page.getByText("necesitamos tu autorización para tratar tus datos")).toBeVisible();
+  await page.getByRole("checkbox", { name: /Autorizo el tratamiento/ }).check();
+
+  // Código de 6 dígitos, leído del buzón local.
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page.getByText(`Te enviamos un código de 6 dígitos a ${correo}`)).toBeVisible();
   await revisarAccesibilidad(page, "el ingreso con código");
   await page.getByLabel("Código de 6 dígitos").fill(await codigoDelBuzon(correo));
   await page.getByRole("button", { name: "Entrar" }).click();
 
-  // Autorización de datos: sin la casilla obligatoria no avanza.
-  await expect(page.getByRole("heading", { name: "Antes de empezar" })).toBeVisible();
-  await revisarAccesibilidad(page, "el consentimiento");
-  await page.getByRole("checkbox", { name: /Autorizo el tratamiento/ }).check();
-  await page.getByRole("button", { name: "Continuar" }).click();
-
-  // Registro de la Cuenta/NIU.
+  // Registro de la Cuenta/NIU: la autorización ya quedó guardada y no se vuelve a pedir.
   await expect(page.getByRole("heading", { name: "Registra tu Cuenta/NIU" })).toBeVisible();
   await page.getByRole("radio", { name: "No, se liquidan a precio de bolsa" }).check();
   await revisarAccesibilidad(page, "el registro");
@@ -126,6 +125,48 @@ test("un usuario nuevo liquida noviembre de punta a punta", async ({ page }) => 
   await expect(page).toHaveURL(/\/liquidacionagpe\/resultado\/\d+$/);
   // Abierta desde el historial no es una liquidación recién hecha: sin el aviso de «está lista».
   await expect(page.getByText("Tu liquidación de noviembre de 2026 está lista")).toHaveCount(0);
+
+  // Eliminar la cuenta: el modal se cancela de tres formas, se confirma y la sesión se cierra.
+  await page.goto("/liquidacionagpe/panel");
+  await page.getByRole("button", { name: "Eliminar mi cuenta" }).click();
+  await expect(page.getByRole("heading", { name: "¿Eliminar tu cuenta?" })).toBeFocused();
+  await revisarAccesibilidad(page, "la confirmación de eliminar la cuenta");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Eliminar mi cuenta" })).toBeFocused();
+  await page.getByRole("button", { name: "Eliminar mi cuenta" }).click();
+  await expect(page.getByRole("dialog", { name: "¿Eliminar tu cuenta?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Eliminar mi cuenta" }).click();
+  await page.mouse.click(5, 5); // el fondo
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Eliminar mi cuenta" }).click();
+  await page.getByRole("button", { name: "Sí, eliminar mi cuenta" }).click();
+  await expect(page.getByText("Tu cuenta se eliminó")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Liquidar mi energía" })).toBeVisible();
+  await page.goto("/liquidacionagpe/panel");
+  await expect(page).toHaveURL(/\/liquidacionagpe\/ingresar/);
+});
+
+test("quien ingresa sin autorizar puede no aceptar y eliminar su cuenta", async ({ page }) => {
+  const correo = correoDePrueba();
+  await page.goto("/liquidacionagpe/ingresar");
+  await page.getByLabel("Correo electrónico").fill(correo);
+  await page.getByRole("checkbox", { name: /Autorizo el tratamiento/ }).check();
+  await page.getByRole("button", { name: "Enviarme un código" }).click();
+  await page.getByLabel("Código de 6 dígitos").fill(await codigoDelBuzon(correo));
+  // Como si abriera el enlace del correo en otro equipo: ahí no quedó la autorización.
+  await page.evaluate(() => sessionStorage.removeItem("agpe-autorizo"));
+  await page.getByRole("button", { name: "Entrar" }).click();
+
+  await expect(page.getByRole("heading", { name: "Autoriza el uso de tus datos" })).toBeVisible();
+  await revisarAccesibilidad(page, "el consentimiento");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("necesitamos tu autorización para tratar tus datos")).toBeVisible();
+  await page.getByRole("button", { name: "No acepto, eliminar mi cuenta" }).click();
+  await page.getByRole("button", { name: "Sí, eliminar mi cuenta" }).click();
+  await expect(page.getByText("Tu cuenta se eliminó")).toBeVisible();
 });
 
 test("las páginas públicas enlazan la metodología y la política", async ({ page }) => {

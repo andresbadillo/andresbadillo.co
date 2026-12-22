@@ -5,10 +5,10 @@ import type { TipoConsentimiento } from "./tipos";
  * Versión vigente de la política de tratamiento de datos de la herramienta. Si cambia, cada
  * usuario vuelve a ver la pantalla de consentimiento (se compara con su último registro).
  */
-// 2026-12-18: registro de envíos de correo, Cloudflare (anti-robots), estadísticas de visitas,
-// almacenamiento en el navegador y aportes voluntarios por Bre-B (7.2).
-export const POLITICA_VERSION = "2026-12-18-provisional";
-export const POLITICA_FECHA = "18 de diciembre de 2026";
+// 2026-12-21: datos del responsable y trámite completos, plazos de conservación, eliminar la
+// cuenta y sin la finalidad de novedades (D-036).
+export const POLITICA_VERSION = "2026-12-21";
+export const POLITICA_FECHA = "21 de diciembre de 2026";
 
 export interface RegistroConsentimiento {
   tipo: TipoConsentimiento;
@@ -34,14 +34,34 @@ export async function leerConsentimientos(): Promise<RegistroConsentimiento[]> {
   return data ?? [];
 }
 
-/**
- * Registra las dos casillas por separado: el tratamiento (obligatorio para usar la herramienta)
- * y las novedades por correo (opcional; se guarda también cuando no se marca).
- */
-export async function registrarConsentimientos(novedades: boolean): Promise<void> {
-  const { error } = await agpe.from("consentimientos").insert([
-    { tipo: "tratamiento_datos", version_politica: POLITICA_VERSION, aceptado: true },
-    { tipo: "novedades", version_politica: POLITICA_VERSION, aceptado: novedades },
-  ]);
+/** Registra que el usuario autoriza el tratamiento según la versión vigente de la política. */
+export async function registrarAutorizacion(): Promise<void> {
+  const { error } = await agpe
+    .from("consentimientos")
+    .insert([{ tipo: "tratamiento_datos", version_politica: POLITICA_VERSION, aceptado: true }]);
   if (error) throw error;
+}
+
+const CLAVE_AUTORIZO = "agpe-autorizo";
+
+/**
+ * La autorización se pide antes de ingresar (Decreto 1377 de 2013, art. 5), cuando aún no hay a
+ * nombre de quién guardarla. Mientras tanto, en esta pestaña queda la versión que se aceptó.
+ */
+export function recordarAutorizacion(): void {
+  sessionStorage.setItem(CLAVE_AUTORIZO, POLITICA_VERSION);
+}
+
+/**
+ * Si el usuario tiene vigente su autorización. Si la acaba de dar al ingresar, la registra; si
+ * ingresó sin darla (cambió la versión o abrió el enlace en otro equipo), falta.
+ */
+export async function asegurarAutorizacion(): Promise<boolean> {
+  let vigente = consentimientoVigente(await leerConsentimientos());
+  if (!vigente && sessionStorage.getItem(CLAVE_AUTORIZO) === POLITICA_VERSION) {
+    await registrarAutorizacion();
+    vigente = true;
+  }
+  sessionStorage.removeItem(CLAVE_AUTORIZO);
+  return vigente;
 }

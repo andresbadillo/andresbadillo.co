@@ -7,8 +7,10 @@ import {
   type TurnstileHandle,
 } from "@/components/Turnstile/Turnstile";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { AutorizacionDatos, FALTA_AUTORIZACION } from "../componentes/AutorizacionDatos";
 import { agpe } from "../lib/cliente";
+import { recordarAutorizacion } from "../lib/consentimiento";
 import { mensajeErrorAuth } from "../lib/mensajes";
 import { destinoSeguro, recordarDestino, RUTAS } from "../lib/rutas";
 import { useSesionAgpe } from "../sesion/SesionAgpe";
@@ -53,6 +55,10 @@ function LogoMicrosoft() {
   );
 }
 
+/**
+ * Ingreso con código, Google o Microsoft. La autorización de datos se pide antes de los tres,
+ * porque el correo se recoge al enviarlo; se registra a nombre del usuario al abrir la sesión.
+ */
 export function IngresarPage() {
   const { sesion, cargando } = useSesionAgpe();
   const navigate = useNavigate();
@@ -62,6 +68,7 @@ export function IngresarPage() {
   const [paso, setPaso] = useState<"correo" | "codigo">("correo");
   const [correo, setCorreo] = useState("");
   const [codigo, setCodigo] = useState("");
+  const [autoriza, setAutoriza] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [espera, setEspera] = useState(0);
@@ -83,7 +90,16 @@ export function IngresarPage() {
     return () => window.clearTimeout(reloj);
   }, [espera]);
 
+  const cambiarAutorizacion = (marcada: boolean) => {
+    setAutoriza(marcada);
+    if (marcada) setError((actual) => (actual === FALTA_AUTORIZACION ? "" : actual));
+  };
+
   const pedirCodigo = async () => {
+    if (!autoriza) {
+      setError(FALTA_AUTORIZACION);
+      return;
+    }
     if (CAPTCHA_ACTIVO && !captcha) {
       // Si la verificación no puede funcionar, no tiene sentido pedir que espere.
       setError(fallaCaptcha || MENSAJE_CAPTCHA_PENDIENTE);
@@ -91,6 +107,7 @@ export function IngresarPage() {
     }
     setEnviando(true);
     setError("");
+    recordarAutorizacion();
     const { error: fallo } = await agpe.auth.signInWithOtp({
       email: correo.trim(),
       options: { shouldCreateUser: true, captchaToken: captcha ?? undefined },
@@ -131,8 +148,13 @@ export function IngresarPage() {
   };
 
   const conProveedor = async (proveedor: Proveedor) => {
+    if (!autoriza) {
+      setError(FALTA_AUTORIZACION);
+      return;
+    }
     setEnviando(true);
     setError("");
+    recordarAutorizacion();
     recordarDestino(destino);
     const { error: fallo } = await agpe.auth.signInWithOAuth({
       provider: proveedor,
@@ -163,6 +185,19 @@ export function IngresarPage() {
 
       {paso === "correo" ? (
         <>
+          <div className={estilos.formulario}>
+            <AutorizacionDatos
+              id="agpe-autorizo"
+              marcada={autoriza}
+              alCambiar={cambiarAutorizacion}
+            />
+            {error ? (
+              <p className={estilos.error} role="alert">
+                {error}
+              </p>
+            ) : null}
+          </div>
+
           <form className={estilos.formulario} onSubmit={enviarCorreo}>
             <div>
               <label className={controls.srOnly} htmlFor="agpe-correo">
@@ -181,11 +216,6 @@ export function IngresarPage() {
               />
             </div>
             <Turnstile ref={turnstile} onToken={setCaptcha} onFalla={alFallarCaptcha} />
-            {error ? (
-              <p className={estilos.error} role="alert">
-                {error}
-              </p>
-            ) : null}
             <div className={estilos.acciones}>
               <button className={estilos.boton} type="submit" disabled={enviando}>
                 {enviando ? "Enviando…" : "Enviarme un código"}
@@ -215,13 +245,6 @@ export function IngresarPage() {
                 Continuar con Microsoft
               </button>
             </div>
-            <p className={estilos.nota}>
-              Al ingresar te pediremos autorizar el tratamiento de tus datos según la{" "}
-              <Link className={estilos.enlace} to={RUTAS.politica}>
-                política de datos
-              </Link>
-              .
-            </p>
           </div>
         </>
       ) : (

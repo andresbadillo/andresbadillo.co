@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { Frontera } from "../lib/api";
 import { agpe } from "../lib/cliente";
-import { consentimientoVigente, leerConsentimientos } from "../lib/consentimiento";
+import { asegurarAutorizacion } from "../lib/consentimiento";
 import { leerFrontera } from "../lib/frontera";
 
 type EstadoConsentimiento = "cargando" | "vigente" | "falta" | "error";
@@ -20,7 +20,7 @@ interface SesionAgpeValor {
   sesion: Session | null;
   cargando: boolean;
   consentimiento: EstadoConsentimiento;
-  /** Vuelve a leer el consentimiento (tras registrarlo). */
+  /** Vuelve a leer el consentimiento; registra el que se acaba de dar al ingresar. */
   revisarConsentimiento: () => Promise<EstadoConsentimiento>;
   /** Se lee cuando el consentimiento está vigente. */
   estadoFrontera: EstadoFrontera;
@@ -61,7 +61,7 @@ export function SesionAgpeProvider({ children }: { children: ReactNode }) {
 
   const revisarConsentimiento = useCallback(async (): Promise<EstadoConsentimiento> => {
     try {
-      const estado = consentimientoVigente(await leerConsentimientos()) ? "vigente" : "falta";
+      const estado = (await asegurarAutorizacion()) ? "vigente" : "falta";
       setConsentimiento(estado);
       return estado;
     } catch {

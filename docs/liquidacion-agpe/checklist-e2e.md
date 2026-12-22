@@ -19,10 +19,11 @@ npx supabase stop
   - vacía el buzón local;
   - carga los precios grabados de noviembre de 2026 (`semilla.py precios`).
 
-| Prueba                                                    | Qué recorre                                                                                                                                                                                                                                                            |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Un usuario nuevo liquida noviembre de punta a punta       | Landing → ingresar con código (leído del buzón local) → autorización → registro de la Cuenta/NIU → selector de mes y plantilla → subir el archivo → CU y Cvm → resultado («está lista», desglose, tarjeta del café) → PDF → reenvío sin correo configurado → historial |
-| Las páginas públicas enlazan la metodología y la política | Landing → metodología → índice; política → metodología                                                                                                                                                                                                                 |
+| Prueba                                                    | Qué recorre                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un usuario nuevo liquida noviembre de punta a punta       | Landing → autorización → ingresar con código (leído del buzón local) → registro de la Cuenta/NIU → selector de mes y plantilla → subir el archivo → CU y Cvm → resultado («está lista», desglose, tarjeta del café) → PDF → reenvío sin correo configurado → historial → eliminar la cuenta |
+| Quien ingresa sin autorizar puede no aceptar              | Ingresar sin la autorización guardada (como en otro equipo) → autorización → «No acepto» → cuenta eliminada                                                                                                                                                                                 |
+| Las páginas públicas enlazan la metodología y la política | Landing → metodología → índice; política → metodología                                                                                                                                                                                                                                      |
 
 El archivo de energía (`e2e/liquidacionagpe/fixtures/energia-2026-11.xlsx`) se genera con `uv run --project agpe python e2e/liquidacionagpe/semilla.py archivo`. Da Imp = 180 kWh, Exp = 300 kWh, Exc1 = 180 kWh y Exc2 = 120 kWh, para revisar el desglose a mano.
 
@@ -34,19 +35,21 @@ No se automatizan porque necesitan cuentas reales. Se revisan en la vista previa
 
 - [ ] «Continuar con Google» abre la pantalla de Google con el nombre de la app y el dominio `andresbadillo.co`.
 - [ ] Mientras la app de Google esté en estado «Prueba», solo entran las cuentas agregadas como usuarios de prueba (D-033). Tras publicarla, entra cualquier cuenta.
-- [ ] Vuelve a `/liquidacionagpe/auth/callback` y luego a la autorización (cuenta nueva) o al panel (cuenta conocida).
+- [ ] Vuelve a `/liquidacionagpe/auth/callback` y luego al registro de la Cuenta/NIU (cuenta nueva) o al panel (cuenta conocida), sin volver a pedir la autorización.
 - [ ] El panel saluda con el nombre y muestra la foto de perfil.
 - [ ] Al cancelar en Google, la herramienta vuelve a «Ingresar» con un mensaje claro, sin pantalla en blanco.
 
 ### Microsoft
 
 - [ ] «Continuar con Microsoft» entra con una cuenta personal (Outlook o Hotmail) y con una de trabajo o estudio.
-- [ ] Vuelve al callback y luego a la autorización o al panel, igual que con Google.
+- [ ] Vuelve al callback y luego al registro o al panel, igual que con Google.
 - [ ] El panel saluda con el nombre (Microsoft no entrega foto: se ven las iniciales).
 - [ ] Al cancelar en Microsoft, vuelve a «Ingresar» con un mensaje claro.
 
 ### Las dos
 
 - [ ] Con el mismo correo por código y por proveedor se llega a la misma cuenta (mismo historial).
+- [ ] Sin marcar la autorización, ningún método de ingreso avanza.
+- [ ] «Eliminar mi cuenta» (con una cuenta de prueba) la borra y vuelve a la landing con el aviso.
 - [ ] «Cerrar sesión» saca de la herramienta y no deja la sesión guardada.
 - [ ] El correo con el PDF llega a la dirección de la cuenta del proveedor.
