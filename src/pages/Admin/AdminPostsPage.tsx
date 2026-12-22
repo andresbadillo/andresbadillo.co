@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import type { PostRow } from "@/types/database";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AdminNav } from "./AdminNav";
 import styles from "./AdminPage.module.scss";
 
 const POST_COLUMNS =
@@ -79,10 +80,11 @@ export function AdminPostsPage() {
           <p className={styles.subtitle}>Los cambios guardados se publican inmediatamente.</p>
         </div>
         <div className={styles.rowActions}>
-          <Link className={styles.linkAction} to="/admin/projects">Proyectos</Link>
           <Link className={styles.button} to="/admin/posts/new">Crear post</Link>
         </div>
       </div>
+
+      <AdminNav />
 
       <div className={styles.shell}>
         <div className={styles.panel}>

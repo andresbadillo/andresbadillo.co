@@ -1,0 +1,161 @@
+@use "@/styles/breakpoints" as bp;
+
+.bloque + .bloque {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-6);
+}
+
+.subtitulo {
+  margin: 0 0 var(--space-4);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+
+  dt {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  dd {
+    margin: var(--space-1) 0 0;
+    font-size: 1.9rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+}
+
+.detalle {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.barras {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+
+.etiqueta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.numero {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.riel {
+  display: block;
+  height: 0.5rem;
+}
+
+.barra {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+
+/* La tabla se desplaza de lado en vez de desbordar la página; con foco, también con las flechas. */
+.desplazable {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+
+  th,
+  td {
+    border-bottom: 1px solid var(--border);
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
+
+  thead th {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  tbody th {
+    font-weight: 600;
+  }
+}
+
+.fecha {
+  white-space: nowrap;
+}
+
+/* Mismo ancho y relleno en las dos columnas: sus barras comparten escala. */
+.semanas {
+  table-layout: fixed;
+
+  th,
+  td,
+  td:last-child {
+    width: 38%;
+    padding-right: var(--space-2);
+  }
+
+  th:first-child {
+    width: 24%;
+  }
+
+  thead th {
+    letter-spacing: 0;
+  }
+}
+
+.celdaBarra {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+@media (max-width: bp.$md) {
+  .cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desplazable .tabla {
+    min-width: 42rem;
+  }
+}

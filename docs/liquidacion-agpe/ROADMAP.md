@@ -2,9 +2,9 @@
 
 Herramienta web gratuita para que un usuario AGPE (autogeneración a pequeña escala, ≤ 100 kW, con FNCER) calcule la liquidación mensual de sus excedentes en Colombia. Vive en `/liquidacionagpe` dentro de la web personal. Pide el correo para usarla y, después del resultado, invita a un aporte voluntario por Bre-B.
 
-**Estado actual:** en producción en [andresbadillo.co/liquidacionagpe](https://andresbadillo.co/liquidacionagpe) desde el 2026-12-18, con las 8 fases hechas. Motor `agpe_core`, precios de XM bajo demanda (`agpe_xm`), login con código, Google y Microsoft con CAPTCHA, autorización de datos antes de ingresar, registro de la Cuenta/NIU, API FastAPI en Vercel (`agpe_api`), nueva liquidación, resultado, PDF por correo, Bre-B, metodología, política de datos (`2026-12-21`), eliminar la cuenta, limpieza diaria, pruebas de punta a punta y revisión final de accesibilidad, rendimiento y seguridad. Las migraciones están aplicadas en el proyecto real. Lo que queda está en [Pendientes](#pendientes).
+**Estado actual:** en producción en [andresbadillo.co/liquidacionagpe](https://andresbadillo.co/liquidacionagpe) desde el 2026-12-18, con las 8 fases hechas. Motor `agpe_core`, precios de XM bajo demanda (`agpe_xm`), login con código, Google y Microsoft con CAPTCHA, autorización de datos antes de ingresar, registro de la Cuenta/NIU, API FastAPI en Vercel (`agpe_api`), nueva liquidación, resultado, PDF por correo, Bre-B, metodología, política de datos (`2026-12-22`), eliminar la cuenta, limpieza diaria, pruebas de punta a punta y revisión final de accesibilidad, rendimiento y seguridad. Las migraciones están aplicadas en el proyecto real. Lo que queda está en [Pendientes](#pendientes).
 **Ramas:** una corta por cambio, desde `master`, con PR (el merge lo hace Andrés).
-**Última actualización:** 2026-12-21.
+**Última actualización:** 2026-12-22.
 
 ### Después del primer merge
 
@@ -97,7 +97,7 @@ flowchart LR
 | `/liquidacionagpe/nueva` | Mes y plantilla, archivo (botón o arrastrar), CU y Cvm,i,j del mes del archivo (sin contribución ni AP, D-026) | frontera |
 | `/liquidacionagpe/resultado/:id` | Desglose, PDF, aviso de correo y, después, el bloque Bre-B | frontera |
 | `/liquidacionagpe/metodologia` | Fórmulas, fuentes de datos, supuestos | — |
-| `/liquidacionagpe/politica-datos` | Política de tratamiento (versión `2026-12-21`, D-036) | — |
+| `/liquidacionagpe/politica-datos` | Política de tratamiento (versión `2026-12-22`, D-037) | — |
 
 Cada página va en su propio chunk salvo la landing (8.2).
 
@@ -530,6 +530,7 @@ AGPE_HABILITAR_MCM=false
 | D-034 | 2026-12-18 | Volver a liquidar un mes guarda una liquidación nueva y conserva las anteriores (sirve para comparar el preliminar con el definitivo; nadie puede borrar). El historial muestra solo la más reciente de cada mes (`ultimaPorMes`, lee hasta 500 filas y deja 36 meses), sin contador de veces (quitado a pedido de Andrés); el resultado de una anterior enlaza a la más reciente. Descartados: listar todas marcando la vigente, y reemplazar (borraría el rastro y exigiría permitir borrar). | aprobada |
 | D-035 | 2026-12-18 | La Cuenta/NIU se puede repetir entre usuarios, incluso con el mismo comercializador: un comercializador puede facturar en mercados de dos OR y esos OR pueden tener el mismo NIU (decisión de Andrés). Sigue habiendo una sola Cuenta/NIU por cuenta. De paso, nadie puede bloquear la Cuenta/NIU de otro registrándola primero. Migración `20261218210926_agpe_niu_repetible` (quita `fronteras_comercializador_niu_key`). | aprobada |
 | D-036 | 2026-12-21 | Revisión de la política de datos contra la Ley 1581 de 2012 y el Decreto 1377 de 2013 (hecha con Claude, sin abogado). Plazos de Andrés: cuentas inactivas, 12 meses y sin aviso previo; prueba de la autorización, 2 años después de eliminar la cuenta. Durante esos 2 años se guarda **solo** la prueba (huella SHA-256 del correo, versión, fecha), no la cuenta ni las liquidaciones: conservarlas después de decir que se eliminaron iría contra el derecho de supresión. Cambios: la autorización se pide antes de ingresar (queda en `sessionStorage` y se registra al abrir la sesión); «Eliminar mi cuenta» en el panel, con un modal nativo (`<dialog>`) de confirmación (`agpe.eliminar_mi_cuenta()`, que rechaza al admin de la web); limpieza diaria con pg_cron (`agpe.purgar_datos()`); aviso con responsable y derechos junto a la casilla; fuera la casilla y la finalidad de «novedades», que nunca se usó; política con trámite, seguridad, conservación y cambios; sin teléfono del responsable, por decisión de Andrés, aunque lo piden la Ley 1581 (art. 12) y el Decreto 1377 (art. 13); Google y Microsoft como responsables de su propio inicio de sesión. Migración `20261222011715_agpe_eliminar_cuenta_y_conservacion` (aplicada en el proyecto real el 2026-12-21, con pg_cron), 20 pruebas pgTAP. Guía interna: [datos-personales.md](datos-personales.md). | aprobada |
+| D-037 | 2026-12-22 | Uso de la herramienta en `/admin/agpe` (solo lectura): resumen, embudo, semanas, perfil de uso, fallas y lista de usuarios. Los datos salen de `agpe.admin_uso()`, que exige `app_metadata.role = admin` y no devuelve NIU, energía ni pesos; se descartó dar al admin lectura de las tablas por RLS. La política pasa a la versión `2026-12-22` (medir el uso, dar soporte y acceso del responsable) y todos vuelven a autorizar. No se registran cálculos fallidos ni descargas del PDF. | aprobada |
 
 ---
 

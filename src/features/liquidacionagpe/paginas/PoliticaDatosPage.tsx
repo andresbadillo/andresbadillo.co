@@ -7,7 +7,7 @@ import { RUTAS } from "../lib/rutas";
 import estilos from "../estilos/Agpe.module.scss";
 
 /**
- * Política de tratamiento de datos de la herramienta, aprobada por Andrés el 2026-12-21. Si cambia el contenido de fondo, sube POLITICA_VERSION (también en
+ * Política de tratamiento de datos de la herramienta, aprobada por Andrés el 2026-12-22. Si cambia el contenido de fondo, sube POLITICA_VERSION (también en
  * agpe/src/agpe_api/datos.py) para pedir de nuevo la autorización.
  */
 export function PoliticaDatosPage() {
@@ -44,7 +44,8 @@ export function PoliticaDatosPage() {
           Google o Microsoft). Si ingresas con Google o Microsoft, solo se recibe tu correo, tu
           nombre y, con Google, la dirección de tu foto de perfil, que solo se muestra en tu panel;
           no se accede a tus archivos, contactos ni correos. Si ingresas con código por correo,
-          puedes escribir tu nombre para el saludo del panel.
+          puedes escribir tu nombre para el saludo del panel. También quedan la fecha de registro
+          y la de tu última actividad.
         </li>
         <li>
           <strong>Cuenta/NIU de autogeneración:</strong> número de cuenta (NIU), empresa que te
@@ -87,6 +88,13 @@ export function PoliticaDatosPage() {
         <li>
           Prevenir abusos y mantener la seguridad del servicio, por ejemplo con límites de
           liquidaciones por hora y de correos por día.
+        </li>
+        <li>
+          Medir el uso de la herramienta para mejorarla y darte soporte: cuántas personas la usan,
+          hasta qué paso llegan, qué empresas les facturan y qué capacidad tienen. Para esto, el
+          responsable consulta una lista con tu correo, tu nombre, las fechas de registro y de
+          última actividad, el paso al que llegaste y cuántas liquidaciones has hecho. Esa lista no
+          muestra tu NIU, tu energía ni valores en pesos.
         </li>
         <li>Conservar la prueba de tu autorización, como lo exige la ley.</li>
       </ol>
@@ -212,7 +220,8 @@ export function PoliticaDatosPage() {
       <h2>10. Seguridad</h2>
       <p>
         La conexión va cifrada (HTTPS), se ingresa sin contraseña de la herramienta, cada usuario
-        solo puede ver sus propios datos y las claves de administración no están en el navegador. Si
+        solo puede ver sus propios datos, el responsable accede a ellos solo para las finalidades
+        del punto 4 y las claves de administración no están en el navegador. Si
         ocurre un incidente que ponga en riesgo tus datos, se informará a la SIC y a los usuarios
         afectados.
       </p>

@@ -1,3 +1,5 @@
+import type { AgpeUso } from "@/lib/agpeUso";
+
 export type Json =
   | string
   | number
@@ -132,6 +134,16 @@ export interface Database {
         };
         Returns: number;
       };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+  /** Solo lo que usa el admin; el resto del esquema está en features/liquidacionagpe/lib/tipos.ts. */
+  agpe: {
+    Tables: Record<string, never>;
+    Views: Record<string, never>;
+    Functions: {
+      admin_uso: { Args: Record<string, never>; Returns: AgpeUso };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
