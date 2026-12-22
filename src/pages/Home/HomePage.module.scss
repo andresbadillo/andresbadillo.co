@@ -390,6 +390,7 @@
 
 .seeAllCta:hover,
 .seeAllCta:focus-visible {
+  color: var(--on-accent);
   filter: brightness(1.06);
 }
 

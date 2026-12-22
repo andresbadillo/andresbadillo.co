@@ -8,14 +8,19 @@ export const siteOgImage = `${siteUrl}/og-image.png`;
 
 export const navItems = [
   { to: "/" },
+  { to: "/about" },
   { to: "/portfolio" },
   { to: "/blog" },
-  { to: "/about" },
   { to: "/contact" },
 ] as const;
 
 /** Herramienta del sitio: botón aparte en el header, no un enlace más del menú. */
 export const toolPath = "/liquidacionagpe";
+
+/** Proyectos del portafolio que se pueden usar en este mismo sitio: slug → ruta. */
+export const projectAppPaths: Record<string, string | undefined> = {
+  "liquidacion-agpe-web": toolPath,
+};
 
 export const socialLinks = [
   { label: "GitHub", href: "https://github.com/andresbadillo" },

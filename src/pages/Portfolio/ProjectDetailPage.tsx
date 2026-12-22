@@ -4,6 +4,7 @@ import { Seo } from "@/components/Seo/Seo";
 import { TransitionLink } from "@/components/TransitionLink/TransitionLink";
 import { useProjects } from "@/context/ProjectsContext";
 import type { Project } from "@/data/projectModel";
+import { projectAppPaths } from "@/data/site";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { MessageKey } from "@/data/ui";
 import pageLayout from "@/styles/pageLayout.module.scss";
@@ -70,6 +71,12 @@ function NotFound() {
 function ProjectDetail({ project, next }: { project: Project; next: Project }) {
   const { t } = useLocale();
   const active = useActiveSection();
+  const appPath = projectAppPaths[project.slug];
+  const openApp = appPath ? (
+    <TransitionLink to={appPath} className={clsx(styles.cta, styles.openApp)}>
+      {t("projectOpenApp")}
+    </TransitionLink>
+  ) : null;
   const meta = [project.date, ...project.tags.map((tag) => tag.toUpperCase())].join(" | ");
 
   return (
@@ -85,6 +92,7 @@ function ProjectDetail({ project, next }: { project: Project; next: Project }) {
           <p className={styles.meta}>{meta}</p>
           <h1 className={styles.title}>{project.title}</h1>
           <p className={styles.lead}>{project.lead}</p>
+          {openApp}
         </header>
 
         <div className={styles.preview}>
@@ -270,6 +278,7 @@ function ProjectDetail({ project, next }: { project: Project; next: Project }) {
                 </table>
               </div>
               <p>{project.impact.closing}</p>
+              {openApp}
             </section>
 
             <nav className={styles.footerNav} aria-label={t("projectNav")}>

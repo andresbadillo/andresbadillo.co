@@ -499,6 +499,10 @@
   font-weight: 600;
 }
 
+.openApp {
+  margin-top: var(--space-4);
+}
+
 .cta:hover,
 .cta:focus-visible {
   color: var(--on-accent);

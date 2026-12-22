@@ -107,7 +107,8 @@
   letter-spacing: 0.2em;
   color: var(--fg);
   opacity: 0.82;
-  padding-bottom: 0.2rem;
+  /* Arriba, lo mismo que ocupan abajo el espacio y la línea: así el texto queda centrado con los botones. */
+  padding: calc(0.2rem + 2px) 0 0.2rem;
   border-bottom: 2px solid transparent;
 }
 

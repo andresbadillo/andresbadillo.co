@@ -82,6 +82,10 @@ h3 {
   border-radius: var(--radius-input);
 }
 
+.skip-link:hover {
+  color: var(--on-accent);
+}
+
 .skip-link:focus {
   top: 1rem;
 }
