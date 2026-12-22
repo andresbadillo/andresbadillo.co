@@ -11,7 +11,16 @@ import { loadEnv } from "vite";
 const root = path.resolve(import.meta.dirname, "..");
 /* Mismo valor que siteUrl en src/data/site.ts. */
 const SITE_URL = "https://andresbadillo.co";
-const STATIC_PATHS = ["/", "/portfolio", "/blog", "/about", "/contact", "/privacy-policy"];
+const STATIC_PATHS = [
+  "/",
+  "/portfolio",
+  "/blog",
+  "/about",
+  "/contact",
+  "/privacy-policy",
+  "/liquidacionagpe",
+  "/liquidacionagpe/metodologia",
+];
 
 async function readRows(env, table, select) {
   const url = env.VITE_SUPABASE_URL;

@@ -9,6 +9,7 @@ export const siteOgImage = `${siteUrl}/og-image.png`;
 export const navItems = [
   { to: "/" },
   { to: "/portfolio" },
+  { to: "/liquidacionagpe" },
   { to: "/blog" },
   { to: "/about" },
   { to: "/contact" },

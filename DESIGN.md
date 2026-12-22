@@ -71,7 +71,7 @@ Todos los pares de texto llegan a 4.5:1, salvo `--accent` en tema claro (3.3:1);
 | Bio | `1.2rem` | 400 / 700 | Interlineado 1.7. |
 | Texto | `1rem` | 400 | Interlineado 1.5. |
 | Botón | `0.88rem` | 600 | «Send» usa `0.95rem`. |
-| Navegación | `0.9rem` | 400 | Mayúsculas, `letter-spacing: 0.2em`. |
+| Navegación | `0.9rem` | 400 | Mayúsculas, `letter-spacing: 0.2em`. Entre 768 y 960px: `0.8rem` y `0.06em`, para que quepan los seis enlaces. |
 | Metadatos | `0.72rem` | 400 | Mayúsculas, `0.06em`. |
 | Tags | `0.68rem` | 400 | Mayúsculas, `0.04em`, `--accent-text`. |
 

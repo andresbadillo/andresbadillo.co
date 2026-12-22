@@ -24,6 +24,7 @@ const SCROLL_MIN_HIDE = 44;
 const navLabelKey: Record<(typeof navItems)[number]["to"], MessageKey> = {
   "/": "navHome",
   "/portfolio": "navPortfolio",
+  "/liquidacionagpe": "navAgpe",
   "/blog": "navBlog",
   "/about": "navAbout",
   "/contact": "navContact",
