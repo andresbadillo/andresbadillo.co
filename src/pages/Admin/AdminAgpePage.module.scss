@@ -115,6 +115,47 @@
   }
 }
 
+/* Encabezado que ordena la tabla: conserva la letra del encabezado. */
+.ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.5rem;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ordenar:hover,
+[aria-sort] > .ordenar {
+  color: var(--fg);
+}
+
+/* Las dos flechas ocupan siempre su lugar: al ordenar, las columnas no cambian de ancho. */
+.flechas {
+  flex: none;
+  width: 0.5rem;
+  height: 0.75rem;
+  fill: currentColor;
+
+  path {
+    opacity: 0.35;
+  }
+}
+
+[aria-sort="ascending"] .flechas path:first-child,
+[aria-sort="descending"] .flechas path:last-child {
+  fill: var(--accent-text);
+  opacity: 1;
+}
+
 .fecha {
   white-space: nowrap;
 }

@@ -60,6 +60,33 @@ export function etapaDe(usuario: UsuarioUso): number {
   return usuario.autorizo ? 1 : 0;
 }
 
+export type ColumnaUsuarios = "usuario" | "etapa" | "liquidaciones" | "registro" | "actividad";
+
+export interface OrdenUsuarios {
+  columna: ColumnaUsuarios;
+  ascendente: boolean;
+}
+
+const alfabetico = new Intl.Collator("es", { sensitivity: "base", numeric: true });
+
+const COMPARAR: Record<ColumnaUsuarios, (a: UsuarioUso, b: UsuarioUso) => number> = {
+  /* Por lo que se ve en la celda: el nombre o, si no tiene, el correo. */
+  usuario: (a, b) => alfabetico.compare(a.nombre ?? a.correo, b.nombre ?? b.correo),
+  etapa: (a, b) => etapaDe(a) - etapaDe(b),
+  liquidaciones: (a, b) => a.liquidaciones - b.liquidaciones,
+  registro: (a, b) => Date.parse(a.registrado_en) - Date.parse(b.registrado_en),
+  actividad: (a, b) => Date.parse(a.ultima_actividad) - Date.parse(b.ultima_actividad),
+};
+
+/** Copia ordenada; los empates conservan el orden en que llegaron. */
+export function ordenar(
+  usuarios: readonly UsuarioUso[],
+  { columna, ascendente }: OrdenUsuarios,
+): UsuarioUso[] {
+  const signo = ascendente ? 1 : -1;
+  return [...usuarios].sort((a, b) => signo * COMPARAR[columna](a, b));
+}
+
 /** Cuántos usuarios llegaron al menos a cada etapa. */
 export function embudo(usuarios: readonly UsuarioUso[]): Conteo[] {
   return ETAPAS.map((nombre, i) => ({

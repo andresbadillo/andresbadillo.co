@@ -5,6 +5,7 @@ import {
   formatoFecha,
   formatoSemana,
   metodosIngreso,
+  ordenar,
   porcentaje,
   principales,
   resumen,
@@ -69,6 +70,30 @@ describe("uso de AGPE en el admin", () => {
     const conteos = [5, 3, 2, 1].map((total) => ({ nombre: `E${total}`, total }));
     expect(principales(conteos, 4)).toEqual(conteos);
     expect(principales(conteos, 2).at(-1)).toEqual({ nombre: "Otras", total: 3 });
+  });
+
+  it("ordena por cualquier columna, en los dos sentidos y sin tocar la lista original", () => {
+    const usuarios = [
+      usuario({ id: "z", nombre: "Zoe", liquidaciones: 10, meses: 1, registrado_en: "2026-12-02T12:00:00Z", ultima_actividad: "2026-12-05T12:00:00Z" }),
+      usuario({ id: "a", nombre: "Ángela", autorizo: true, registrado_en: "2026-11-30T12:00:00Z", ultima_actividad: "2026-12-20T12:00:00Z" }),
+      usuario({ id: "b", correo: "beto@example.com", liquidaciones: 9, meses: 2, registrado_en: "2026-12-10T12:00:00Z", ultima_actividad: "2026-12-10T12:00:00Z" }),
+    ];
+    const ids = (columna: Parameters<typeof ordenar>[1]["columna"], ascendente = true) =>
+      ordenar(usuarios, { columna, ascendente }).map((u) => u.id).join("");
+    expect(ids("usuario")).toBe("abz");
+    expect(ids("usuario", false)).toBe("zba");
+    expect(ids("etapa")).toBe("azb");
+    expect(ids("liquidaciones")).toBe("abz");
+    expect(ids("registro")).toBe("azb");
+    expect(ids("actividad", false)).toBe("abz");
+    expect(usuarios.map((u) => u.id).join("")).toBe("zab");
+  });
+
+  it("los empates conservan el orden de llegada en los dos sentidos", () => {
+    const usuarios = ["1", "2", "3"].map((id) => usuario({ id }));
+    for (const ascendente of [true, false]) {
+      expect(ordenar(usuarios, { columna: "liquidaciones", ascendente })).toEqual(usuarios);
+    }
   });
 
   it("no divide por cero", () => {

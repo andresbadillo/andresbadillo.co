@@ -2,9 +2,6 @@ import { Seo } from "@/components/Seo/Seo";
 import { useAuth } from "@/context/AuthContext";
 import {
   embudo,
-  ETAPAS,
-  etapaDe,
-  formatoFecha,
   formatoSemana,
   metodosIngreso,
   porcentaje,
@@ -17,6 +14,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminNav } from "./AdminNav";
+import { TablaUsuarios } from "./TablaUsuarios";
 import styles from "./AdminPage.module.scss";
 import uso from "./AdminAgpePage.module.scss";
 
@@ -137,31 +135,7 @@ function Panel({ datos }: { datos: AgpeUso }) {
           <p className={styles.empty}>Nadie se ha registrado todavía.</p>
         ) : (
           <div className={uso.desplazable} role="region" aria-labelledby="uso-usuarios" tabIndex={0}>
-            <table className={uso.tabla}>
-              <thead>
-                <tr>
-                  <th scope="col">Usuario</th>
-                  <th scope="col">Etapa</th>
-                  <th scope="col">Liquidaciones</th>
-                  <th scope="col">Registro</th>
-                  <th scope="col">Última actividad</th>
-                </tr>
-              </thead>
-              <tbody>
-                {usuarios.map((u) => (
-                  <tr key={u.id}>
-                    <th scope="row">
-                      {u.nombre ?? u.correo}
-                      {u.nombre ? <span className={uso.detalle}>{u.correo}</span> : null}
-                    </th>
-                    <td>{ETAPAS[etapaDe(u)]}</td>
-                    <td className={uso.numero}>{u.liquidaciones}</td>
-                    <td className={uso.fecha}>{formatoFecha(u.registrado_en)}</td>
-                    <td className={uso.fecha}>{formatoFecha(u.ultima_actividad)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TablaUsuarios usuarios={usuarios} />
           </div>
         )}
       </section>
